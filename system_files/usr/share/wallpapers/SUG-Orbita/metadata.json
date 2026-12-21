@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Orbita",
+  "Name": "Em órbita",
+  "Name[pt_BR]": "Em órbita",
+  "Authors": [
+   {
+    "Name": "SpaceX"
+   }
+  ],
+  "License": "CC0"
+ }
+}

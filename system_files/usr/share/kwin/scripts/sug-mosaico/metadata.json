@@ -1,0 +1,14 @@
+{
+  "KPackageStructure": "KWin/Script",
+  "KPlugin": {
+    "Id": "sug-mosaico",
+    "Name": "SUG Mosaico",
+    "Description": "Organiza as janelas em mosaico com prioridade (Meta+T). Principal fica com o espaço grande, apoio vai pro canto.",
+    "Authors": [{ "Name": "ujotape" }],
+    "License": "MIT",
+    "Version": "0.1",
+    "EnabledByDefault": true
+  },
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js"
+}

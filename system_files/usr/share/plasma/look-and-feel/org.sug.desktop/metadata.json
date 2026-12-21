@@ -1,0 +1,12 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.sug.desktop",
+    "Name": "SUG",
+    "Description": "Visual do SUG: painel flutuante embaixo, cores tiradas do wallpaper e widgets na área de trabalho",
+    "Authors": [{ "Name": "ujotape" }],
+    "License": "GPL-2.0-or-later",
+    "Version": "0.3",
+    "Website": "https://github.com"
+  }
+}

@@ -1,0 +1,47 @@
+#!/bin/bash
+# Monta o SUG em cima do Bazzite. Roda dentro do build da imagem (GitHub Actions).
+set -ouex pipefail
+
+### 1. Arquivos do SUG (tema, wallpapers, sons, scripts)
+cp -avf "/ctx/system_files"/. /
+chmod 755 /usr/bin/sug /usr/bin/sug-fetch /usr/bin/sug-windows /usr/libexec/sug/*
+
+### 2. Pacotes que o SUG usa (a maioria já vem no Bazzite)
+dnf5 install -y --skip-unavailable fastfetch efibootmgr kdialog kf6-kconfig
+
+### 3. Nome do sistema
+sed -i 's/^NAME=.*/NAME="SUG"/; s/^PRETTY_NAME=.*/PRETTY_NAME="SUG (so us guri)"/' /usr/lib/os-release
+
+### 4. Configuração padrão do KDE pra todo usuário novo
+k() { kwriteconfig6 --file "/etc/xdg/$1" "${@:2}"; }
+
+# visual: tema do SUG, cores escuras, destaque tirado do wallpaper, clique duplo como no Windows
+k kdeglobals --group KDE --key LookAndFeelPackage org.sug.desktop
+k kdeglobals --group KDE --key SingleClick false
+k kdeglobals --group General --key ColorScheme SUG
+k kdeglobals --group General --key accentColorFromWallpaper true
+k kdeglobals --group Sounds --key Theme sug
+k kdeglobals --group Sounds --key Enable true
+k ksplashrc --group KSplash --key Engine KSplashQML
+k ksplashrc --group KSplash --key Theme org.sug.desktop
+
+# janelas: desfoque, Alt+Tab com miniaturas, botões minimizar/maximizar/fechar, mosaico do SUG ligado
+k kwinrc --group Plugins --key blurEnabled true
+k kwinrc --group Plugins --key contrastEnabled true
+k kwinrc --group Plugins --key sug-mosaicoEnabled true
+k kwinrc --group Effect-blur --key BlurStrength 12
+k kwinrc --group TabBox --key LayoutName thumbnail_grid
+k kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
+k kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
+
+# atalhos no estilo Windows
+k kglobalshortcutsrc --group services --group sug-tarefas.desktop --key _launch "Ctrl+Shift+Esc"
+k kglobalshortcutsrc --group services --group org.kde.spectacle.desktop --key RectangularRegionScreenShot "$(printf 'Meta+Shift+S\tMeta+Shift+Print')"
+# o editor de blocos do KDE sai do Meta+T pra dar lugar ao mosaico do SUG
+k kglobalshortcutsrc --group kwin --key "Edit Tiles" "Meta+Shift+T,Meta+T,Toggle Tiles Editor"
+
+### 5. Serviços
+systemctl enable sug-flatpaks.service
+
+### 6. Ícones novos
+gtk-update-icon-cache -f /usr/share/icons/hicolor || true

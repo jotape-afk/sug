@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# Primeiro boot: instala os apps do Flathub que fazem parte do SUG.
+set -euo pipefail
+APPS=(
+    io.missioncenter.MissionCenter   # gerenciador de tarefas
+)
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --system -y --noninteractive flathub "${APPS[@]}"
+mkdir -p /var/lib/sug
+touch /var/lib/sug/flatpaks-ok

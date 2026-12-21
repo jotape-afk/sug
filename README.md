@@ -1,0 +1,129 @@
+# SUG (so us guri)
+
+Sistema próprio baseado no [Bazzite](https://bazzite.gg) (Fedora atômico + KDE Plasma), com jeito de Windows, leve, pronto pra jogos e com um botão pra reiniciar no Windows quando precisar.
+
+O visual segue o protótipo do SUG: barra flutuante embaixo, cores que mudam com o wallpaper, mosaico com prioridade, widgets na área de trabalho e o símbolo do poste no terminal.
+
+## Como funciona
+
+O GitHub monta o sistema sozinho. Toda vez que algo muda neste repositório, e também uma vez por dia, o GitHub Actions:
+
+1. pega a versão mais nova do Bazzite (sistema, drivers, Steam, Proton);
+2. aplica o que é do SUG (`system_files/` e `build_files/build.sh`);
+3. publica a imagem em `ghcr.io/jotape-afk/sug`.
+
+O PC com o SUG baixa as atualizações sozinho, em segundo plano, e aplica na próxima vez que ligar. Se uma atualização der problema, `sug voltar` (ou o menu de boot) volta pra versão anterior.
+
+## O que já vem nesta versão
+
+| Parte | Como funciona |
+|---|---|
+| Jogos | Steam, Proton e Lutris do Bazzite, prontos |
+| Drivers | Os da placa AMD já vêm no sistema e atualizam junto |
+| Atualizações | Automáticas, com volta pra versão anterior (`sug voltar`) |
+| Visual | Tema SUG escuro, cor de destaque tirada do wallpaper, 14 wallpapers, barra flutuante embaixo, tela de boot com o símbolo |
+| Widgets | Relógio grande e música na área de trabalho |
+| Mosaico com prioridade | **Meta+T** liga e desliga. Principal fica com o espaço grande; médio e apoio vão pra coluna do canto. Arraste uma janela em cima de outra pra trocar. **Meta+Shift+Cima/Baixo** muda a prioridade da janela atual. Jogos ficam fora |
+| Botão do Windows | Na barra, no menu e em `sug windows`. Confirma, reinicia direto no Windows e, ao reiniciar por lá, volta pro SUG |
+| Gerenciador de tarefas | **Ctrl+Shift+Esc**. Processos, memória, processador e placa de vídeo (Mission Center, instalado no primeiro boot com internet) |
+| Terminal | Mostra o poste e o resumo do sistema. Seu próprio logo: `sug logo` |
+| Sons | Temas "SUG" (suave) e "SUG Anos 2000" (Configurações do sistema > Sons) |
+| Comando `sug` | `sug ajuda` lista tudo em português |
+
+O próprio KDE já faz várias coisas do protótipo:
+
+- **Alt+Tab** com miniaturas
+- prévia das janelas ao passar o mouse na barra
+- histórico da área de transferência (**Meta+V**)
+- captura de tela (**Meta+Shift+S**)
+- notificações com "Não perturbe"
+- abas e painel de informações no Dolphin (**F11**)
+- cor de pasta (botão direito > Cor da pasta)
+- favoritos na lateral
+
+## Ainda só no protótipo (próximas versões)
+
+- carrossel de wallpapers (Meta+W) e a troca em círculo
+- layouts ao passar o mouse no maximizar. Por enquanto, o editor de blocos do KDE fica em **Meta+Shift+T**, e dá pra arrastar segurando **Shift**
+- vidro nas janelas, o estilo Anos 2000 completo e os 5 estilos de ícones
+- tela de boas-vindas e proteção de tela
+- medidores de CPU/GPU/RAM na barra
+- WinBoat (programas do Windows em janela, sem reiniciar)
+- aviso de "esse jogo só roda no Windows" e modo jogo
+
+## Como testar
+
+O instalador do SUG (ISO) sai do workflow **Build disk images**: aba Actions > Build disk images > Run workflow. Quando terminar, a ISO fica em "Artifacts" na página da execução, por 7 dias.
+
+### Máquina virtual (o jeito mais seguro)
+
+1. Instale o VirtualBox no Windows.
+2. Crie uma máquina com **EFI ligado** (Sistema > Habilitar EFI), 8 GB de RAM, 4 núcleos e um disco de 64 GB.
+3. Coloque a ISO no leitor de CD virtual e instale.
+
+Na máquina virtual dá pra ver o visual e o uso no dia a dia. Jogos e placa de vídeo só funcionam de verdade no PC.
+
+### Pendrive ou SSD externo (pra testar no seu hardware)
+
+A ISO do SUG é um **instalador**, não um sistema "ao vivo". O jeito de rodar do pendrive é **instalar** o SUG nele, como se fosse um disco:
+
+1. Grave a ISO num pendrive com o Fedora Media Writer ou o Rufus (esse é o pendrive **instalador**).
+2. Ligue um **segundo** pendrive de 64 GB ou mais, USB 3, ou melhor ainda um SSD externo (esse vai ser o **destino**).
+3. Ligue o PC pelo instalador (menu de boot da placa-mãe, normalmente F8, F11 ou F12).
+4. No instalador, escolha **só** o pendrive ou SSD de destino. Confira o tamanho pra não apagar o M.2, o SATA ou o HD.
+5. Pra usar, ligue o PC pelo menu de boot escolhendo esse disco.
+
+Num pendrive comum fica lento. Num SSD externo fica bem perto do normal.
+
+### Outro caminho: a partir do Bazzite oficial
+
+Se você já tiver o Bazzite instalado (na VM, por exemplo), dá pra trocar pra imagem do SUG com:
+
+```bash
+sudo bootc switch ghcr.io/jotape-afk/sug:latest
+```
+
+Depois, é só reiniciar.
+
+## Instalação no PC (plano)
+
+| Disco | Uso |
+|---|---|
+| M.2 1 TB | SUG e a maioria dos jogos |
+| SATA 240 GB | Windows (oficial, limpo), programas específicos e F1 25 |
+| HD 1 TB | Arquivos, acessado pelos dois sistemas |
+
+Antes de instalar, faça isto no Windows:
+
+- desligue a **Inicialização Rápida** e a **Hibernação**, porque elas deixam o disco travado pro Linux;
+- se usar BitLocker, desligue também.
+
+Instale o Windows com só o SATA conectado, e depois o SUG no M.2.
+
+Pros jogos com anti-cheat que funcionam no Linux (Easy Anti-Cheat v2), deixe o **Secure Boot ligado** e rode `sug anticheat` pra conferir.
+
+## Se o download da imagem pedir login
+
+Na primeira vez, o GitHub pode criar o pacote da imagem como privado. Pra liberar: GitHub > seu perfil > Packages > `sug` > Package settings > Change visibility > Public.
+
+## Assinatura da imagem (opcional)
+
+O build funciona sem assinatura. Pra assinar, gere as chaves com o `cosign` e salve a privada como segredo `SIGNING_SECRET` no repositório. Os passos estão no [modelo oficial do Universal Blue](https://github.com/ublue-os/image-template). **Nunca** coloque o `cosign.key` no repositório.
+
+## Estrutura
+
+```
+Containerfile                 base do Bazzite + build do SUG
+build_files/build.sh          pacotes e configurações padrão
+system_files/                 tudo que vai pro sistema
+  usr/share/plasma/look-and-feel/org.sug.desktop   tema, barra, widgets e tela de boot
+  usr/share/kwin/scripts/sug-mosaico               mosaico com prioridade
+  usr/share/color-schemes/SUG.colors               cores
+  usr/share/wallpapers/SUG-*                       wallpapers
+  usr/share/sounds/sug, sug-2000                   sons
+  usr/bin/sug, sug-windows, sug-fetch              comandos
+disk_config/iso.toml          instalador (ISO)
+.github/workflows/            build da imagem e da ISO
+```
+
+Créditos dos wallpapers: `system_files/usr/share/sug/CREDITOS-WALLPAPERS.md`.

@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=SUG Anos 2000
+Comment=Sons brilhantes no clima de console antigo
+Inherits=ocean,freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

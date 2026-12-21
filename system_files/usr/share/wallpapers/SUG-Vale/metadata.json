@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Vale",
+  "Name": "Vale",
+  "Name[pt_BR]": "Vale",
+  "Authors": [
+   {
+    "Name": "Aniket Deole"
+   }
+  ],
+  "License": "Unsplash License"
+ }
+}

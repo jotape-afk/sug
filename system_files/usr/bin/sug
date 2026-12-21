@@ -1,0 +1,51 @@
+#!/usr/bin/bash
+# Comando "sug": atalhos em português pras tarefas do sistema.
+set -uo pipefail
+
+ajuda() {
+    cat <<'TXT'
+SUG (so us guri): comandos
+
+  sug atualizar      atualiza sistema, drivers e programas agora (normalmente é automático)
+  sug voltar         volta o sistema pra versão anterior (se uma atualização der problema)
+  sug status         mostra a versão em uso e a anterior guardada
+  sug windows        reinicia direto no Windows
+  sug tarefas        abre o gerenciador de tarefas (Ctrl+Shift+Esc)
+  sug anticheat      confere se o PC está pronto pros jogos com anti-cheat no Linux
+  sug logo           edita o seu logo do terminal
+  sug logo-padrao    volta pro logo do poste
+  sug versao         mostra a versão do SUG
+
+  No terminal também dá pra usar: sistema, logo
+TXT
+}
+
+case "${1:-ajuda}" in
+    ajuda|help|-h|--help) ajuda ;;
+    atualizar) exec ujust update ;;
+    status) rpm-ostree status ;;
+    voltar)
+        rpm-ostree status
+        echo
+        read -r -p "Voltar pra versão anterior na próxima vez que ligar? [s/N] " r
+        [[ "${r,,}" == s* ]] || exit 0
+        rpm-ostree rollback && echo "Pronto. Reinicie o PC pra usar a versão anterior."
+        ;;
+    windows) exec sug-windows ;;
+    tarefas)
+        if flatpak info io.missioncenter.MissionCenter > /dev/null 2>&1; then
+            exec flatpak run io.missioncenter.MissionCenter
+        fi
+        kdialog --title "Gerenciador de tarefas" --sorry "O gerenciador de tarefas ainda está sendo instalado.\nEle é baixado sozinho na primeira vez que o PC liga com internet. Tente de novo em alguns minutos." 2>/dev/null
+        exec plasma-systemmonitor
+        ;;
+    anticheat) exec ujust check-anticheat ;;
+    logo)
+        mkdir -p "${HOME}/.config/sug"
+        [[ -s "${HOME}/.config/sug/logo.txt" ]] || cp /usr/share/sug/logo.txt "${HOME}/.config/sug/logo.txt"
+        exec "${VISUAL:-kwrite}" "${HOME}/.config/sug/logo.txt"
+        ;;
+    logo-padrao) rm -f "${HOME}/.config/sug/logo.txt"; echo "Logo do poste de volta." ;;
+    versao|versão) echo "SUG $(cat /usr/share/sug/versao) (base: $(. /usr/lib/os-release; echo "${VERSION_ID:-?}"))" ;;
+    *) echo "Comando desconhecido: $1"; echo; ajuda; exit 1 ;;
+esac

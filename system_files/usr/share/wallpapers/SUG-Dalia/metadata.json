@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Dalia",
+  "Name": "Dália",
+  "Name[pt_BR]": "Dália",
+  "Authors": [
+   {
+    "Name": "Tj Holowaychuk"
+   }
+  ],
+  "License": "Unsplash License"
+ }
+}

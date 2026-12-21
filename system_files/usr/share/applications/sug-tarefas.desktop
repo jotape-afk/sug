@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Gerenciador de tarefas
+GenericName=Gerenciador de tarefas
+Comment=Programas abertos, processos e uso de processador, memória e placa de vídeo
+Icon=io.missioncenter.MissionCenter
+Exec=sug tarefas
+Categories=System;Monitor;
+Keywords=tarefas;processos;desempenho;memória;gpu;task manager;

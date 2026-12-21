@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Aurora",
+  "Name": "Aurora",
+  "Name[pt_BR]": "Aurora",
+  "Authors": [
+   {
+    "Name": "Brendon Porter e Ryan Gorley"
+   }
+  ],
+  "License": "CC BY-SA 4.0"
+ }
+}

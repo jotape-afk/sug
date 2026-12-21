@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=SUG
+Comment=Sons suaves do SUG
+Inherits=ocean,freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

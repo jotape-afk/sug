@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Pier",
+  "Name": "Píer ao entardecer",
+  "Name[pt_BR]": "Píer ao entardecer",
+  "Authors": [
+   {
+    "Name": "Unsplash"
+   }
+  ],
+  "License": "CC0"
+ }
+}

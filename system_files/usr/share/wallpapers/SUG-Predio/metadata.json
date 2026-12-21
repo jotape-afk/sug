@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Predio",
+  "Name": "Prédio e céu",
+  "Name[pt_BR]": "Prédio e céu",
+  "Authors": [
+   {
+    "Name": "Viktor Forgacs"
+   }
+  ],
+  "License": "Unsplash License"
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Lanterna",
+  "Name": "Lanterna",
+  "Name[pt_BR]": "Lanterna",
+  "Authors": [
+   {
+    "Name": "Mr. Lee"
+   }
+  ],
+  "License": "CC0"
+ }
+}

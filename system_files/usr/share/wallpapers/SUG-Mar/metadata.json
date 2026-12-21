@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Mar",
+  "Name": "Mar visto de cima",
+  "Name[pt_BR]": "Mar visto de cima",
+  "Authors": [
+   {
+    "Name": "Nattu Adnan"
+   }
+  ],
+  "License": "Unsplash License"
+ }
+}

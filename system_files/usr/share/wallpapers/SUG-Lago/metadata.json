@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Lago",
+  "Name": "Lago e montanhas",
+  "Name[pt_BR]": "Lago e montanhas",
+  "Authors": [
+   {
+    "Name": "Peter Thomas"
+   }
+  ],
+  "License": "Unsplash License"
+ }
+}

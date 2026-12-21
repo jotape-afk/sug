@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Windows
+GenericName=Reiniciar no Windows
+Comment=Reinicia o PC direto no Windows. Ao reiniciar por lá, ele volta pro SUG.
+Icon=sug-windows
+Exec=sug-windows
+Categories=System;
+Keywords=windows;dual boot;reiniciar;

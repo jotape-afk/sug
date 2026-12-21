@@ -1,0 +1,16 @@
+#!/usr/bin/bash
+# Botão "Windows" do SUG: confirma, marca o Windows pra próxima inicialização e reinicia.
+# Depois que você reiniciar pelo Windows, o PC volta sozinho pro SUG.
+set -uo pipefail
+
+kdialog --title "Reiniciar no Windows?" --icon sug-windows \
+    --warningcontinuecancel "O PC reinicia e já abre o Windows.\nQuando você reiniciar por lá, ele volta sozinho pro SUG.\n\nSalve o que estiver fazendo: as janelas abertas vão fechar." \
+    --continue-label "Reiniciar no Windows" || exit 0
+
+if ! saida=$(pkexec /usr/libexec/sug/windows-proximo-boot 2>&1); then
+    kdialog --title "Windows" --icon sug-windows --sorry "Não deu pra reiniciar no Windows.\n\n${saida}\n\nConfira se o Windows está instalado no outro SSD e aparece no menu de boot da placa-mãe."
+    exit 1
+fi
+
+# Pede pro KDE fechar tudo direitinho e reiniciar; se não der, reinicia direto.
+qdbus6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logoutAndReboot 2>/dev/null || systemctl reboot

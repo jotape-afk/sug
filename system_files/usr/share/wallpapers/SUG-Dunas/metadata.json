@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Dunas",
+  "Name": "Dunas",
+  "Name[pt_BR]": "Dunas",
+  "Authors": [
+   {
+    "Name": "David Emrich"
+   }
+  ],
+  "License": "Unsplash License"
+ }
+}

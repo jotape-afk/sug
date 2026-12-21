@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Montanha",
+  "Name": "Half Dome à noite",
+  "Name[pt_BR]": "Half Dome à noite",
+  "Authors": [
+   {
+    "Name": "Pexels"
+   }
+  ],
+  "License": "Pexels License"
+ }
+}

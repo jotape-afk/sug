@@ -1,0 +1,9 @@
+#!/usr/bin/bash
+# Roda como root (via pkexec): marca o Windows como a próxima inicialização, só uma vez.
+set -euo pipefail
+entrada=$(efibootmgr | awk '/Windows Boot Manager/ { n=$1; sub(/^Boot/, "", n); sub(/\*$/, "", n); print n; exit }')
+if [[ -z "${entrada}" ]]; then
+    echo "Não achei o Windows no menu de boot." >&2
+    exit 2
+fi
+efibootmgr --bootnext "${entrada}" > /dev/null

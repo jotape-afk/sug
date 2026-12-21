@@ -1,0 +1,10 @@
+#!/usr/bin/bash
+# Mostra o símbolo do SUG e o resumo do sistema.
+# O logo é o seu (~/.config/sug/logo.txt) se existir; senão, o poste padrão.
+logo=/usr/share/sug/logo.txt
+[[ -s "${HOME}/.config/sug/logo.txt" ]] && logo="${HOME}/.config/sug/logo.txt"
+if [[ "${1:-}" == "--logo-only" ]]; then
+    printf '\e[34m%s\e[0m\n' "$(cat "${logo}")"
+    exit 0
+fi
+exec fastfetch --config /usr/share/sug/fastfetch.jsonc --logo "${logo}" --logo-type file

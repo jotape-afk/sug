@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Canion",
+  "Name": "Cânion",
+  "Name[pt_BR]": "Cânion",
+  "Authors": [
+   {
+    "Name": "Ashim D'Silva"
+   }
+  ],
+  "License": "CC0"
+ }
+}

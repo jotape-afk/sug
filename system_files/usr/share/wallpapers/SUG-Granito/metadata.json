@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Granito",
+  "Name": "Granito e neve",
+  "Name[pt_BR]": "Granito e neve",
+  "Authors": [
+   {
+    "Name": "Unsplash"
+   }
+  ],
+  "License": "CC0"
+ }
+}

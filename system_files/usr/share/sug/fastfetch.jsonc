@@ -1,0 +1,26 @@
+// Resumo do sistema que aparece ao abrir o terminal (comando "sistema").
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "file",
+    "color": { "1": "blue" },
+    "padding": { "top": 1, "right": 4 }
+  },
+  "display": {
+    "separator": "  ",
+    "color": { "keys": "blue", "title": "blue" }
+  },
+  "modules": [
+    "title",
+    "separator",
+    { "type": "os", "key": "Sistema" },
+    { "type": "de", "key": "Visual" },
+    { "type": "cpu", "key": "Processador" },
+    { "type": "gpu", "key": "Vídeo" },
+    { "type": "memory", "key": "Memória" },
+    { "type": "disk", "key": "Disco" },
+    { "type": "uptime", "key": "Ligado há" },
+    "break",
+    "colors"
+  ]
+}

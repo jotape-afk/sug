@@ -1,0 +1,13 @@
+{
+ "KPlugin": {
+  "Id": "SUG-Samambaia",
+  "Name": "Samambaia",
+  "Name[pt_BR]": "Samambaia",
+  "Authors": [
+   {
+    "Name": "Unsplash License"
+   }
+  ],
+  "License": "Unsplash License"
+ }
+}
