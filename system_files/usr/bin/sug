@@ -14,6 +14,7 @@ SUG (so us guri): comandos
   sug anticheat      confere se o PC está pronto pros jogos com anti-cheat no Linux
   sug logo           edita o seu logo do terminal
   sug logo-padrao    volta pro logo do poste
+  sug visual         aplica o visual do SUG (barra, cores, widgets) no seu usuário
   sug versao         mostra a versão do SUG
 
   No terminal também dá pra usar: sistema, logo
@@ -46,6 +47,13 @@ case "${1:-ajuda}" in
         exec "${VISUAL:-kwrite}" "${HOME}/.config/sug/logo.txt"
         ;;
     logo-padrao) rm -f "${HOME}/.config/sug/logo.txt"; echo "Logo do poste de volta." ;;
+    visual)
+        plasma-apply-lookandfeel -a org.sug.desktop --resetLayout
+        kwriteconfig6 --file kwinrc --group Plugins --key sug-mosaicoEnabled true
+        kwriteconfig6 --file kdeglobals --group Sounds --key Theme sug
+        qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null
+        echo "Visual do SUG aplicado. Se algo não mudou, saia e entre de novo na sessão."
+        ;;
     versao|versão) echo "SUG $(cat /usr/share/sug/versao) (base: $(. /usr/lib/os-release; echo "${VERSION_ID:-?}"))" ;;
     *) echo "Comando desconhecido: $1"; echo; ajuda; exit 1 ;;
 esac

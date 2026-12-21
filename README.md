@@ -53,37 +53,41 @@ O próprio KDE já faz várias coisas do protótipo:
 
 ## Como testar
 
-O instalador do SUG (ISO) sai do workflow **Build disk images**: aba Actions > Build disk images > Run workflow. Quando terminar, a ISO fica em "Artifacts" na página da execução, por 7 dias.
+O jeito mais simples é instalar o **Bazzite oficial** e trocar pra imagem do SUG:
+
+1. Baixe a ISO do Bazzite em [bazzite.gg](https://bazzite.gg). Escolha **Desktop**, placa **AMD** e área de trabalho **KDE Plasma**.
+2. Instale numa máquina virtual ou num pendrive/SSD externo (veja abaixo).
+3. Depois de instalado, abra o terminal e rode:
+   ```bash
+   sudo bootc switch ghcr.io/jotape-afk/sug:latest
+   ```
+4. Reinicie. Na volta, abra o terminal e rode `sug visual`. Isso aplica a barra, as cores e os widgets no seu usuário. Depois saia e entre de novo na sessão.
+
+Daí em diante, ele já se atualiza sozinho pela imagem do SUG.
 
 ### Máquina virtual (o jeito mais seguro)
 
 1. Instale o VirtualBox no Windows.
 2. Crie uma máquina com **EFI ligado** (Sistema > Habilitar EFI), 8 GB de RAM, 4 núcleos e um disco de 64 GB.
-3. Coloque a ISO no leitor de CD virtual e instale.
+3. Coloque a ISO do Bazzite no leitor de CD virtual e instale.
 
 Na máquina virtual dá pra ver o visual e o uso no dia a dia. Jogos e placa de vídeo só funcionam de verdade no PC.
 
 ### Pendrive ou SSD externo (pra testar no seu hardware)
 
-A ISO do SUG é um **instalador**, não um sistema "ao vivo". O jeito de rodar do pendrive é **instalar** o SUG nele, como se fosse um disco:
+A ISO é um **instalador**, não um sistema "ao vivo". O jeito de rodar do pendrive é **instalar** nele, como se fosse um disco:
 
 1. Grave a ISO num pendrive com o Fedora Media Writer ou o Rufus (esse é o pendrive **instalador**).
 2. Ligue um **segundo** pendrive de 64 GB ou mais, USB 3, ou melhor ainda um SSD externo (esse vai ser o **destino**).
 3. Ligue o PC pelo instalador (menu de boot da placa-mãe, normalmente F8, F11 ou F12).
 4. No instalador, escolha **só** o pendrive ou SSD de destino. Confira o tamanho pra não apagar o M.2, o SATA ou o HD.
-5. Pra usar, ligue o PC pelo menu de boot escolhendo esse disco.
+5. Depois siga os passos 3 e 4 lá de cima (`bootc switch` e `sug visual`).
 
 Num pendrive comum fica lento. Num SSD externo fica bem perto do normal.
 
-### Outro caminho: a partir do Bazzite oficial
+### ISO própria do SUG
 
-Se você já tiver o Bazzite instalado (na VM, por exemplo), dá pra trocar pra imagem do SUG com:
-
-```bash
-sudo bootc switch ghcr.io/jotape-afk/sug:latest
-```
-
-Depois, é só reiniciar.
+O workflow "Build disk images" ainda não funciona com base no Bazzite, porque o gerador de instaladores do Fedora não reconhece o Bazzite. Por enquanto, use o caminho acima.
 
 ## Instalação no PC (plano)
 
