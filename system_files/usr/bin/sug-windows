@@ -13,4 +13,4 @@ if ! saida=$(pkexec /usr/libexec/sug/windows-proximo-boot 2>&1); then
 fi
 
 # Pede pro KDE fechar tudo direitinho e reiniciar; se não der, reinicia direto.
-qdbus6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logoutAndReboot 2>/dev/null || systemctl reboot
+gdbus call --session --dest org.kde.Shutdown --object-path /Shutdown --method org.kde.Shutdown.logoutAndReboot > /dev/null 2>&1 || systemctl reboot

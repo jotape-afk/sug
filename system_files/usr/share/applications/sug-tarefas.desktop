@@ -6,4 +6,5 @@ Comment=Programas abertos, processos e uso de processador, memória e placa de v
 Icon=io.missioncenter.MissionCenter
 Exec=sug tarefas
 Categories=System;Monitor;
+X-KDE-Shortcuts=Ctrl+Shift+Esc
 Keywords=tarefas;processos;desempenho;memória;gpu;task manager;

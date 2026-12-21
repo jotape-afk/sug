@@ -134,8 +134,12 @@ workspace.windowRemoved.connect(w => {
 });
 workspace.currentDesktopChanged.connect(organizar);
 
+function aviso(texto) {
+    callDBus("org.kde.plasmashell", "/org/kde/osdService", "org.kde.osdService", "showText", "sug-logo", texto);
+}
 registerShortcut("SUG Mosaico", "SUG: organizar as janelas em mosaico", "Meta+T", () => {
     ligado = !ligado;
+    aviso(ligado ? "Mosaico ligado" : "Mosaico desligado");
     if (ligado) {
         workspace.windowList().filter(entra).forEach(w => {
             const g = w.frameGeometry;

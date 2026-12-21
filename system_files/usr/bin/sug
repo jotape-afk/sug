@@ -16,6 +16,7 @@ SUG (so us guri): comandos
   sug logo-padrao    volta pro logo do poste
   sug visual         aplica o visual do SUG (barra, cores, widgets) no seu usuário
   sug versao         mostra a versão do SUG
+  sug diagnostico    confere se as partes do SUG estão funcionando
 
   No terminal também dá pra usar: sistema, logo
 TXT
@@ -51,8 +52,17 @@ case "${1:-ajuda}" in
         plasma-apply-lookandfeel -a org.sug.desktop --resetLayout
         kwriteconfig6 --file kwinrc --group Plugins --key sug-mosaicoEnabled true
         kwriteconfig6 --file kdeglobals --group Sounds --key Theme sug
-        qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null
-        echo "Visual do SUG aplicado. Se algo não mudou, saia e entre de novo na sessão."
+        rm -f "${HOME}/.config/sug"/atalhos-v*   # os atalhos são refeitos no próximo login
+        gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure > /dev/null 2>&1
+        echo "Visual do SUG aplicado. Saia e entre de novo na sessão pra os atalhos valerem."
+        ;;
+    diagnostico|diagnóstico)
+        echo "SUG $(cat /usr/share/sug/versao)"
+        m=$(gdbus call --session --dest org.kde.KWin --object-path /Scripting --method org.kde.kwin.Scripting.isScriptLoaded sug-mosaico 2>/dev/null)
+        [[ "$m" == *true* ]] && echo "Mosaico: carregado" || echo "Mosaico: NÃO carregado"
+        grep -E "^(SUG Mosaico|Edit Tiles)=" "${HOME}/.config/kglobalshortcutsrc" 2>/dev/null | sed 's/^/Atalho: /'
+        flatpak info io.missioncenter.MissionCenter > /dev/null 2>&1 && echo "Gerenciador de tarefas: instalado" || echo "Gerenciador de tarefas: ainda não instalado"
+        grep -q "Windows Boot Manager" <<< "$(efibootmgr 2>/dev/null)" && echo "Windows no menu de boot: sim" || echo "Windows no menu de boot: não (normal na máquina virtual)"
         ;;
     versao|versão) echo "SUG $(cat /usr/share/sug/versao) (base: $(. /usr/lib/os-release; echo "${VERSION_ID:-?}"))" ;;
     *) echo "Comando desconhecido: $1"; echo; ajuda; exit 1 ;;
