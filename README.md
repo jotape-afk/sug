@@ -14,6 +14,15 @@ O GitHub monta o sistema sozinho. Toda vez que algo muda neste repositório, e t
 
 O PC com o SUG baixa as atualizações sozinho, em segundo plano, e aplica na próxima vez que ligar. Se uma atualização der problema, `sug voltar` (ou o menu de boot) volta pra versão anterior.
 
+## Interface própria (0.5)
+
+A partir da 0.5 o SUG tem uma **sessão própria**, chamada **SUG**, na tela de login. Nela, a barra, o menu iniciar, o carrossel de wallpapers, as trocas animadas, os widgets e as notificações são desenhados do zero (com o [Quickshell](https://quickshell.org)), copiando o protótipo. As janelas continuam com o KWin, do KDE.
+
+- Pra usar: na tela de login, escolha **SUG** no seletor de sessão (canto de baixo) e entre.
+- A sessão **Plasma** continua lá, sem mudança, como reserva.
+- Se a interface do SUG travar várias vezes seguidas, a do KDE sobe sozinha no lugar. `sug interface` reinicia a do SUG.
+- Os arquivos da interface ficam em `/usr/share/sug/shell`. Pra mexer, copie a pasta pra `~/.config/sug/shell`.
+
 ## O que já vem nesta versão
 
 | Parte | Como funciona |

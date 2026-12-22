@@ -1,0 +1,210 @@
+//@ pragma UseQApplication
+// Interface do SUG (0.5): wallpaper com as trocas, barra, menu iniciar, carrossel, widgets e notificações,
+// do jeito do protótipo. As janelas continuam com o KWin (o gerenciador de janelas do KDE).
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+
+ShellRoot {
+    id: raiz
+    readonly property var principal: Quickshell.screens.length ? Quickshell.screens[0] : null
+
+    // a cor do tema segue o wallpaper
+    Connections {
+        target: Estado
+        function onWallImagemChanged() { raiz.temaDoWall() }
+    }
+    function temaDoWall() {
+        const p = Estado.paletas[Estado.wallImagem]
+        if (p) { Tema.aplicar(p); acento.restart() }
+        else paletaLoader.pedir(Estado.wallImagem)
+    }
+    QtObject {
+        id: paletaLoader
+        property string pedido: ""
+        function pedir(c) { pedido = c }
+    }
+    // passa a cor de destaque pros programas do KDE também (com um respiro, pra não repetir a cada troca rápida)
+    Timer { id: acento; interval: 1200; onTriggered: Estado.rodar(["plasma-apply-colorscheme", "--accent-color", Tema.hex(Tema.acc)]) }
+
+    Variants {
+        model: Quickshell.screens
+        Scope {
+            id: tela
+            required property var modelData
+            readonly property bool ehPrincipal: modelData === raiz.principal
+            readonly property real W: modelData.width
+            readonly property real H: modelData.height
+
+            // ---------- wallpaper ----------
+            PanelWindow {
+                id: fundo
+                screen: tela.modelData
+                anchors { top: true; bottom: true; left: true; right: true }
+                exclusionMode: ExclusionMode.Ignore
+                WlrLayershell.layer: WlrLayer.Background
+                WlrLayershell.namespace: "sug-fundo"
+                color: "#0b1117"
+
+                Paleta {
+                    visible: tela.ehPrincipal
+                    imagem: tela.ehPrincipal ? paletaLoader.pedido : ""
+                    onPronta: (img, p) => {
+                        const m = Object.assign({}, Estado.paletas); m[img] = p; Estado.paletas = m
+                        if (img === Estado.wallImagem) { Tema.aplicar(p); acento.restart() }
+                        Estado.salvar()
+                    }
+                }
+                FundoVista {
+                    anchors.fill: parent
+                    fonte: Estado.wallUrl
+                    transicao: Estado.transicaoAgora
+                    origemX: Estado.origemX
+                    origemY: Estado.origemY
+                    cartao: Estado.cartao
+                    velocidade: Tema.velocidade
+                }
+                // botão direito na área de trabalho
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.RightButton | Qt.LeftButton
+                    onClicked: (m) => {
+                        if (m.button === Qt.RightButton) { menuMesa.x = Math.min(m.x, fundo.width - menuMesa.width - 6); menuMesa.y = Math.min(m.y, fundo.height - menuMesa.height - 6); menuMesa.visible = true }
+                        else menuMesa.visible = false
+                    }
+                }
+                MenuMesa { id: menuMesa; visible: false; tw: tela.W; th: tela.H }
+            }
+
+            // ---------- widgets ----------
+            PanelWindow {
+                screen: tela.modelData
+                visible: tela.ehPrincipal
+                anchors { top: true; right: true }
+                margins { top: Math.round(0.05 * (tela.H - Tema.barh - 20 - 132 - 16) + 8); right: Math.round(0.03 * (tela.W - 300 - 16) + 8) }
+                exclusionMode: ExclusionMode.Ignore
+                WlrLayershell.layer: WlrLayer.Bottom
+                WlrLayershell.namespace: "sug-widget"
+                implicitWidth: 300; implicitHeight: 132
+                color: "transparent"
+                WidgetRelogio { anchors.fill: parent }
+            }
+            PanelWindow {
+                id: jMusica
+                screen: tela.modelData
+                visible: tela.ehPrincipal
+                anchors { top: true; right: true }
+                margins { top: Math.round(0.36 * (tela.H - Tema.barh - 20 - 186 - 16) + 8); right: Math.round(0.03 * (tela.W - 340 - 16) + 8) }
+                exclusionMode: ExclusionMode.Ignore
+                WlrLayershell.layer: WlrLayer.Bottom
+                WlrLayershell.namespace: "sug-widget"
+                implicitWidth: 340; implicitHeight: 186
+                color: "transparent"
+                WidgetMusica { anchors.fill: parent; gx: tela.W - 340 - jMusica.margins.right; gy: jMusica.margins.top; tw: tela.W; th: tela.H }
+            }
+
+            // ---------- barra ----------
+            PanelWindow {
+                id: jBarra
+                screen: tela.modelData
+                anchors { bottom: true; left: true; right: true }
+                margins { left: 10; right: 10; bottom: 10 }
+                exclusiveZone: Tema.barh + 10
+                WlrLayershell.layer: WlrLayer.Top
+                WlrLayershell.namespace: "sug-barra"
+                implicitHeight: Tema.barh
+                color: "transparent"
+                BarraConteudo {
+                    anchors.fill: parent
+                    telaW: tela.W; telaH: tela.H
+                    gx: 10; gy: tela.H - 10 - Tema.barh
+                    janela: jBarra
+                }
+            }
+        }
+    }
+
+    // ---------- menu iniciar ----------
+    PanelWindow {
+        id: jMenu
+        screen: raiz.principal
+        visible: Estado.menuAberto || fechaMenu.running
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "sug-menu"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        color: "transparent"
+        MouseArea { anchors.fill: parent; onClicked: Estado.menuAberto = false }
+        MenuPainel {
+            id: painel
+            width: Math.min(560, jMenu.width - 20)
+            height: Math.min(660, jMenu.height - Tema.barh - 34)
+            x: Math.round((jMenu.width - width) / 2)
+            y: jMenu.height - Tema.barh - 20 - height
+            gx: x; gy: y; tw: jMenu.width; th: jMenu.height
+            focus: true
+            onFechar: Estado.menuAberto = false
+            transform: Translate { id: sobe; y: 16 }
+            opacity: 0
+            scale: 0.98
+            MouseArea { anchors.fill: parent; z: -1 }   // clique dentro do menu não fecha
+        }
+        Connections {
+            target: Estado
+            function onMenuAbertoChanged() {
+                if (Estado.menuAberto) { fechaMenu.stop(); painel.limpar(); abreMenu.restart() }
+                else { abreMenu.stop(); fechaMenu.restart() }
+            }
+        }
+        ParallelAnimation {
+            id: abreMenu
+            NumberAnimation { target: painel; property: "opacity"; from: 0; to: 1; duration: 380 * Tema.velocidade; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva }
+            NumberAnimation { target: sobe; property: "y"; from: 16; to: 0; duration: 380 * Tema.velocidade; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva }
+            NumberAnimation { target: painel; property: "scale"; from: 0.98; to: 1; duration: 380 * Tema.velocidade; easing.type: Easing.BezierSpline; easing.bezierCurve: Tema.curva }
+        }
+        ParallelAnimation {
+            id: fechaMenu
+            NumberAnimation { target: painel; property: "opacity"; to: 0; duration: 140 }
+            NumberAnimation { target: sobe; property: "y"; to: 10; duration: 140 }
+        }
+    }
+
+    // ---------- carrossel ----------
+    PanelWindow {
+        id: jCarrossel
+        screen: raiz.principal
+        visible: vista.animando
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "sug-carrossel"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        color: "transparent"
+        CarrosselVista { id: vista; anchors.fill: parent; aberto: Estado.carrosselAberto }
+    }
+
+    // ---------- notificações ----------
+    PanelWindow {
+        id: jAvisos
+        screen: raiz.principal
+        visible: avisos.quantos > 0
+        anchors { bottom: true; right: true }
+        margins { right: 12; bottom: 12 }
+        exclusionMode: ExclusionMode.Normal
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "sug-avisos"
+        implicitWidth: 340
+        implicitHeight: Math.max(1, avisos.height)
+        color: "transparent"
+        Avisos {
+            id: avisos
+            tw: raiz.principal ? raiz.principal.width : 1920
+            th: raiz.principal ? raiz.principal.height : 1080
+            gx: tw - 12 - 340
+            gy: th - Tema.barh - 22 - height
+        }
+    }
+
+    Component.onCompleted: temaDoWall()
+}

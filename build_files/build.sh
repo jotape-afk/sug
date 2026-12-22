@@ -4,7 +4,7 @@ set -ouex pipefail
 
 ### 1. Arquivos do SUG (tema, wallpapers, sons, scripts)
 cp -avf "/ctx/system_files"/. /
-chmod 755 /usr/bin/sug /usr/bin/sug-fetch /usr/bin/sug-windows /usr/bin/sug-carrossel /usr/libexec/sug/*
+chmod 755 /usr/bin/sug /usr/bin/sug-fetch /usr/bin/sug-windows /usr/bin/sug-carrossel /usr/bin/sug-shell-cmd /usr/libexec/sug/*
 
 ### 2. Pacotes que o SUG usa (a maioria já vem no Bazzite)
 dnf5 install -y --skip-unavailable fastfetch efibootmgr kdialog kf6-kconfig
@@ -23,6 +23,13 @@ fi
 chmod 755 /usr/libexec/sug/qml
 ! ldd /usr/libexec/sug/qml | grep "not found"   # confere se não falta nenhuma biblioteca
 test -f /usr/lib64/qt6/qml/org/sug/ui/qmldir
+
+### 2c. Interface própria do SUG (0.5): Quickshell desenha barra, menu, carrossel e widgets;
+# as janelas continuam com o KWin. python3-gobject é pra ponte com o sistema.
+dnf5 install -y quickshell python3-gobject
+command -v quickshell || command -v qs
+fc-cache -f /usr/share/fonts/sug
+systemctl --global enable sug-shell.service
 
 ### 3. Nome do sistema
 sed -i 's/^NAME=.*/NAME="SUG"/; s/^PRETTY_NAME=.*/PRETTY_NAME="SUG (so us guri)"/' /usr/lib/os-release
@@ -44,6 +51,7 @@ k ksplashrc --group KSplash --key Theme org.sug.desktop
 k kwinrc --group Plugins --key blurEnabled true
 k kwinrc --group Plugins --key contrastEnabled true
 k kwinrc --group Plugins --key sug-mosaicoEnabled true
+k kwinrc --group Plugins --key sug-janelasEnabled true
 k kwinrc --group Effect-blur --key BlurStrength 12
 k kwinrc --group TabBox --key LayoutName thumbnail_grid
 k kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""

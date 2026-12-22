@@ -18,6 +18,7 @@ SUG (so us guri): comandos
   sug transicao X    troca a animação do wallpaper: circulo, onda, deslizar, esmaecer, aleatoria
   sug mosaico        explica o mosaico (Win+T) e as prioridades das janelas
   sug visual         aplica o visual do SUG (barra, cores, widgets) no seu usuário
+  sug interface      reinicia a interface do SUG (barra, menu, wallpaper) se algo travar
   sug versao         mostra a versão do SUG
   sug diagnostico    confere se as partes do SUG estão funcionando
 
@@ -76,10 +77,19 @@ case "${1:-ajuda}" in
         [[ "$m" == *true* ]] && echo "Mosaico: carregado" || echo "Mosaico: NÃO carregado"
         grep -E "^(SUG Mosaico|Edit Tiles)=" "${HOME}/.config/kglobalshortcutsrc" 2>/dev/null | sed 's/^/Atalho: /'
         flatpak info io.missioncenter.MissionCenter > /dev/null 2>&1 && echo "Gerenciador de tarefas: instalado" || echo "Gerenciador de tarefas: ainda não instalado"
+        command -v quickshell > /dev/null && echo "Interface do SUG: instalada" || echo "Interface do SUG: FALTA o quickshell"
+        [ -e "${XDG_RUNTIME_DIR}/sug-sessao" ] && echo "Sessão: SUG" || echo "Sessão: KDE (pra usar a interface nova, saia e escolha \"SUG\" na tela de login)"
+        systemctl --user is-active sug-shell.service > /dev/null 2>&1 && echo "Interface rodando: sim" || echo "Interface rodando: não"
+        systemctl --user is-active sug-reserva.service > /dev/null 2>&1 && echo "ATENÇÃO: a interface do SUG caiu e a do KDE entrou de reserva. Veja: journalctl --user -u sug-shell -b"
         [ -x /usr/libexec/sug/qml ] && echo "Carrossel: pronto" || echo "Carrossel: falta o programa qml"
         for w in menu medidores botoes windows relogio musica uso; do [ -d "/usr/share/plasma/plasmoids/org.sug.$w" ] || echo "Falta o widget org.sug.$w"; done
         grep -q "org.sug.menu" "${HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null && echo "Barra do SUG: em uso" || echo "Barra do SUG: não aplicada (rode: sug visual)"
         grep -q "Windows Boot Manager" <<< "$(efibootmgr 2>/dev/null)" && echo "Windows no menu de boot: sim" || echo "Windows no menu de boot: não (normal na máquina virtual)"
+        ;;
+    interface)
+        systemctl --user reset-failed sug-shell.service sug-reserva.service 2>/dev/null
+        systemctl --user stop sug-reserva.service 2>/dev/null
+        systemctl --user restart sug-shell.service && echo "Interface do SUG reiniciada."
         ;;
     versao|versão) echo "SUG $(cat /usr/share/sug/versao) (base: $(. /usr/lib/os-release; echo "${VERSION_ID:-?}"))" ;;
     *) echo "Comando desconhecido: $1"; echo; ajuda; exit 1 ;;

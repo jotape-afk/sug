@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=SUG
+Comment=A interface do SUG (barra, menu e wallpapers próprios), com as janelas do KDE
+Exec=/usr/libexec/sug/sessao
+TryExec=/usr/bin/startplasma-wayland
+DesktopNames=KDE
+X-KDE-PluginInfo-Version=0.5

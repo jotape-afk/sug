@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "SUG" }],
+        "Description": "Manda a lista de janelas abertas pra barra do SUG",
+        "EnabledByDefault": true,
+        "Id": "sug-janelas",
+        "License": "GPL-2.0+",
+        "Name": "SUG: janelas pra barra",
+        "Version": "0.5"
+    },
+    "X-Plasma-API": "javascript"
+}

@@ -1,0 +1,9 @@
+#!/usr/bin/bash
+# Manda um pedido pra interface do SUG (menu, carrossel, proximo, anterior...).
+# Na sessão do KDE normal, o carrossel e a troca de wallpaper usam o jeito antigo.
+if gdbus call --session --dest org.sug.Shell --object-path /Shell --method "org.sug.Shell.$1" > /dev/null 2>&1; then exit 0; fi
+case "$1" in
+    carrossel) exec sug-carrossel ;;
+    proximo) exec sug-carrossel proximo ;;
+    anterior) exec sug-carrossel anterior ;;
+esac

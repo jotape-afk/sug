@@ -144,4 +144,12 @@ if __name__ == "__main__":
     elif a[0] == "anterior": passo(-1)
     elif a[0] == "aplicar" and len(a) > 1: aplicar(os.path.abspath(a[1]), a[2] if len(a) > 2 else None)
     elif a[0] == "lista": print(json.dumps(lista(), ensure_ascii=False, indent=1))
+    elif a[0] == "adicionar":
+        os.makedirs(MEUS, exist_ok=True)
+        for f in a[1:]:
+            if os.path.isfile(f) and f.lower().endswith(FOTOS):
+                destino = os.path.join(MEUS, os.path.basename(f))
+                if os.path.abspath(f) != os.path.abspath(destino): shutil.copy2(f, destino)
+                os.utime(destino)
+                print(destino)
     else: print(__doc__ or "uso: sug-carrossel [proximo|anterior|aplicar ARQUIVO]")

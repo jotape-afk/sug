@@ -1,0 +1,127 @@
+#!/usr/bin/python3
+# Ponte entre a interface do SUG (Quickshell) e o resto do sistema.
+#  - registra o serviço org.sug.Shell (atalhos e o KWin falam com a interface por ele)
+#  - lê o uso de CPU, placa de vídeo, memória e temperatura
+#  - executa ações nas janelas pelo KWin (ativar, minimizar, fechar)
+# Saída: uma linha JSON por evento. Entrada: comandos simples, um por linha.
+import glob, json, os, sys, tempfile
+from gi.repository import Gio, GLib
+
+def sai(obj):
+    try:
+        sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n"); sys.stdout.flush()
+    except BrokenPipeError:
+        os._exit(0)
+
+XML = """<node><interface name="org.sug.Shell">
+<method name="janelas"><arg type="s" name="lista" direction="in"/></method>
+<method name="menu"/><method name="carrossel"/><method name="proximo"/><method name="anterior"/>
+<method name="abrir"><arg type="s" name="oque" direction="in"/></method>
+</interface></node>"""
+
+def chamada(con, remetente, caminho, iface, metodo, params, inv):
+    if metodo == "janelas":
+        try: sai({"tipo": "janelas", "lista": json.loads(params.unpack()[0])})
+        except Exception: pass
+    elif metodo == "abrir":
+        sai({"tipo": params.unpack()[0]})
+    else:
+        sai({"tipo": metodo})
+    inv.return_value(None)
+
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+no = Gio.DBusNodeInfo.new_for_xml(XML)
+bus.register_object("/Shell", no.interfaces[0], chamada, None, None)
+Gio.bus_own_name_on_connection(bus, "org.sug.Shell", Gio.BusNameOwnerFlags.REPLACE, None, lambda *a: sai({"tipo": "erro", "msg": "org.sug.Shell já em uso"}))
+
+# ---------- ações nas janelas: um script de KWin de uma vez só ----------
+RUN = os.environ.get("XDG_RUNTIME_DIR", tempfile.gettempdir())
+ACOES = {
+    "ativar": "if (workspace.activeWindow === w && !w.minimized) { w.minimized = true; } else { w.minimized = false; workspace.activeWindow = w; }",
+    "focar": "w.minimized = false; workspace.activeWindow = w;",
+    "minimizar": "w.minimized = true;",
+    "fechar": "w.closeWindow();",
+}
+LISTAR = open("/usr/share/kwin/scripts/sug-janelas/contents/code/main.js").read() if os.path.exists("/usr/share/kwin/scripts/sug-janelas/contents/code/main.js") else ""
+
+def kwin(metodo, args, tipo, caminho="/Scripting", iface="org.kde.kwin.Scripting"):
+    return bus.call_sync("org.kde.KWin", caminho, iface, metodo, args, GLib.VariantType.new(tipo) if tipo else None, Gio.DBusCallFlags.NONE, 3000, None)
+
+def roda_script(codigo):
+    arq = os.path.join(RUN, "sug-acao.js")
+    with open(arq, "w") as f: f.write(codigo)
+    try:
+        try: kwin("unloadScript", GLib.Variant("(s)", ("sug-acao",)), "(b)")
+        except Exception: pass
+        n = kwin("loadScript", GLib.Variant("(ss)", (arq, "sug-acao")), "(i)").unpack()[0]
+        for caminho in ("/Scripting/Script%d" % n, "/%d" % n):
+            try: kwin("run", None, None, caminho, "org.kde.kwin.Script"); break
+            except Exception: continue
+        GLib.timeout_add(400, lambda: (kwin("unloadScript", GLib.Variant("(s)", ("sug-acao",)), "(b)"), False)[1])
+    except Exception as e:
+        sai({"tipo": "erro", "msg": "KWin: %s" % e})
+
+def acao(nome, ident):
+    if nome == "listar":
+        # mesmo código do script fixo, só pra mandar a lista agora
+        if LISTAR:
+            roda_script(LISTAR.split("function enviar")[0] + "callDBus('org.sug.Shell','/Shell','org.sug.Shell','janelas',JSON.stringify(lista()));\n")
+        return
+    if nome not in ACOES: return
+    ident = json.dumps(ident)
+    roda_script("(function(){var ws=workspace.windowList();for(var i=0;i<ws.length;i++){var w=ws[i];if(String(w.internalId)===%s){%s return;}}})();" % (ident, ACOES[nome]))
+
+def le_entrada(fonte, cond):
+    linha = sys.stdin.readline()
+    if not linha:
+        loop.quit(); return False
+    p = linha.strip().split(" ", 1)
+    if p and p[0]:
+        acao(p[0], p[1] if len(p) > 1 else "")
+    return True
+
+GLib.io_add_watch(sys.stdin.fileno(), GLib.IO_IN | GLib.IO_HUP, le_entrada)
+
+# ---------- uso do PC ----------
+anterior = None
+def ler(arq, padrao=None):
+    try:
+        with open(arq) as f: return f.read().strip()
+    except OSError: return padrao
+
+GPUS = [p for p in glob.glob("/sys/class/drm/card*/device/gpu_busy_percent")]
+TEMP = None
+for h in glob.glob("/sys/class/hwmon/hwmon*"):
+    if ler(h + "/name") in ("k10temp", "coretemp", "zenpower"):
+        TEMP = h + "/temp1_input"; break
+
+def uso():
+    global anterior
+    try:
+        c = [int(x) for x in open("/proc/stat").readline().split()[1:]]
+        ocioso, total = c[3] + c[4], sum(c[:8])
+        cpu = None
+        if anterior:
+            dt = total - anterior[1]
+            cpu = round(100 * (1 - (ocioso - anterior[0]) / dt), 1) if dt > 0 else 0
+        anterior = (ocioso, total)
+        m = {}
+        for l in open("/proc/meminfo"):
+            k, v = l.split(":", 1); m[k] = int(v.split()[0])
+        ram = (m["MemTotal"] - m.get("MemAvailable", m["MemFree"])) / 1048576
+        gpu = None
+        for g in GPUS:
+            v = ler(g)
+            if v and v.isdigit(): gpu = max(gpu or 0, int(v))
+        t = ler(TEMP) if TEMP else None
+        sai({"tipo": "uso", "cpu": cpu, "gpu": gpu, "ram": round(ram, 1), "ramTotal": round(m["MemTotal"] / 1048576, 1),
+             "temp": round(int(t) / 1000) if t and t.isdigit() else None})
+    except Exception as e:
+        sai({"tipo": "erro", "msg": "uso: %s" % e})
+    return True
+
+uso()
+GLib.timeout_add(1500, uso)
+GLib.timeout_add(300, lambda: (acao("listar", ""), False)[1])
+loop = GLib.MainLoop()
+loop.run()

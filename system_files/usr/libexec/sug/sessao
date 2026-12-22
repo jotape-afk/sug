@@ -1,0 +1,5 @@
+#!/usr/bin/bash
+# Sessão "SUG": o KDE inteiro (janelas, serviços, bloqueio de tela), mas com a interface do SUG
+# no lugar da área de trabalho do KDE (plasmashell).
+export SUG_SESSAO=1
+exec /usr/bin/startplasma-wayland "$@"

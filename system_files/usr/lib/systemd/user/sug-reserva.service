@@ -1,0 +1,8 @@
+# Se a interface do SUG cair várias vezes seguidas, sobe a do KDE pra ninguém ficar com a tela vazia.
+[Unit]
+Description=Interface reserva (KDE) caso a do SUG falhe
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/plasmashell --no-respawn
+Slice=session.slice
