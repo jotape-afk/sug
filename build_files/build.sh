@@ -21,7 +21,7 @@ else
     cp "$QML_BIN" /usr/libexec/sug/qml
 fi
 chmod 755 /usr/libexec/sug/qml
-/usr/libexec/sug/qml --version
+! ldd /usr/libexec/sug/qml | grep "not found"   # confere se não falta nenhuma biblioteca
 test -f /usr/lib64/qt6/qml/org/sug/ui/qmldir
 
 ### 3. Nome do sistema
