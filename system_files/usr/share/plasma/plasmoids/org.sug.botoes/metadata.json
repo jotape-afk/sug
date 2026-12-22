@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "SUG" }],
+        "Category": "Windows and Tasks",
+        "Description": "Wallpapers e mosaico na barra",
+        "Icon": "sug-logo",
+        "Id": "org.sug.botoes",
+        "License": "GPL-2.0+",
+        "Name": "Botões do SUG",
+        "Version": "0.4"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

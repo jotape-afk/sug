@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "SUG" }],
+        "Category": "Multimedia",
+        "Description": "O que está tocando, com controles e barras",
+        "Icon": "media-optical-audio",
+        "Id": "org.sug.musica",
+        "License": "GPL-2.0+",
+        "Name": "Música do SUG",
+        "Version": "0.4"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

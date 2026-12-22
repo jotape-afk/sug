@@ -1,0 +1,68 @@
+#!/usr/bin/python3
+# Lista os aplicativos instalados, os arquivos recentes e os atalhos de ajuste pro menu do SUG (JSON).
+import configparser, glob, json, os, sys, urllib.parse
+import xml.etree.ElementTree as ET
+
+LANG = ("pt_BR", "pt")
+casa = os.path.expanduser("~")
+xdg = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
+pastas = [os.environ.get("XDG_DATA_HOME", casa + "/.local/share"), casa + "/.local/share/flatpak/exports/share", "/var/lib/flatpak/exports/share"] + xdg
+
+def campo(sec, chave):
+    for l in LANG:
+        v = sec.get(f"{chave}[{l}]")
+        if v: return v
+    return sec.get(chave, "")
+
+apps, vistos = [], set()
+for base in pastas:
+    for arq in sorted(glob.glob(base + "/applications/**/*.desktop", recursive=True)):
+        ident = os.path.relpath(arq, base + "/applications").replace("/", "-")
+        if ident in vistos: continue
+        vistos.add(ident)
+        cp = configparser.RawConfigParser(strict=False, interpolation=None)
+        cp.optionxform = str
+        try: cp.read(arq, encoding="utf-8")
+        except Exception: continue
+        if "Desktop Entry" not in cp: continue
+        s = cp["Desktop Entry"]
+        if s.get("Type", "Application") != "Application": continue
+        if s.get("NoDisplay", "").lower() == "true" or s.get("Hidden", "").lower() == "true": continue
+        mostra = s.get("OnlyShowIn", ""); esconde = s.get("NotShowIn", "")
+        if mostra and "KDE" not in mostra: continue
+        if "KDE" in esconde.split(";"): continue
+        nome = campo(s, "Name")
+        if not nome: continue
+        apps.append({"id": ident[:-8], "nome": nome, "icone": s.get("Icon", "application-x-executable"), "arquivo": arq,
+                     "extra": " ".join([campo(s, "GenericName"), campo(s, "Keywords").replace(";", " "), s.get("Categories", "").replace(";", " ")])})
+apps.sort(key=lambda a: a["nome"].lower())
+
+ICONES = {"inode/directory": "folder", "image": "image-x-generic", "video": "video-x-generic", "audio": "audio-x-generic", "text": "text-plain",
+          "application/pdf": "application-pdf", "application/vnd.oasis.opendocument.text": "x-office-document", "application/vnd.oasis.opendocument.spreadsheet": "x-office-spreadsheet"}
+def icone(mime):
+    if mime in ICONES: return ICONES[mime]
+    return ICONES.get(mime.split("/")[0], "text-x-generic")
+
+recentes = []
+try:
+    raiz = ET.parse(casa + "/.local/share/recently-used.xbel").getroot()
+    itens = []
+    for b in raiz.findall("bookmark"):
+        href = b.get("href", "")
+        if not href.startswith("file://"): continue
+        p = urllib.parse.unquote(href[7:])
+        if not os.path.exists(p) or "/." in p: continue
+        mime = ""
+        for m in b.iter():
+            if m.tag.endswith("mime-type"): mime = m.get("type", "")
+        itens.append((b.get("visited") or b.get("modified") or "", p, mime))
+    itens.sort(reverse=True)
+    for _, p, mime in itens:
+        if any(r["url"] == "file://" + p for r in recentes): continue
+        pai = os.path.basename(os.path.dirname(p)) or "/"
+        recentes.append({"nome": os.path.basename(p), "sub": "Pasta pessoal" if os.path.dirname(p) == casa else pai, "url": "file://" + urllib.parse.quote(p), "icone": icone(mime)})
+        if len(recentes) >= 12: break
+except Exception:
+    pass
+
+json.dump({"apps": apps, "recentes": recentes}, sys.stdout, ensure_ascii=False)

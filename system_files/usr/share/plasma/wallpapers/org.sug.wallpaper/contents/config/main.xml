@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="Image" type="String"><default>file:///usr/share/wallpapers/SUG-Montanha/contents/images/2560x1440.jpg</default></entry>
+    <entry name="Transicao" type="String"><default>circulo</default></entry>
+    <entry name="OrigemX" type="Double"><default>0.5</default></entry>
+    <entry name="OrigemY" type="Double"><default>0.5</default></entry>
+    <entry name="Duracao" type="Int"><default>950</default></entry>
+  </group>
+</kcfg>

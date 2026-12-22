@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "SUG" }],
+        "Category": "Application Launchers",
+        "Description": "Menu iniciar do SUG, igual ao protótipo",
+        "Icon": "sug-logo",
+        "Id": "org.sug.menu",
+        "License": "GPL-2.0+",
+        "Name": "Menu do SUG",
+        "Version": "0.4"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": ["org.kde.plasma.launchermenu"]
+}

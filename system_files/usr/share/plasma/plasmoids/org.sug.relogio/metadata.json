@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "SUG" }],
+        "Category": "Date and Time",
+        "Description": "Relógio grande sem fundo, com a data",
+        "Icon": "preferences-system-time",
+        "Id": "org.sug.relogio",
+        "License": "GPL-2.0+",
+        "Name": "Relógio do SUG",
+        "Version": "0.4"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

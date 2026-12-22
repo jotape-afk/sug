@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "SUG" }],
+        "Category": "Windows and Tasks",
+        "Description": "Reinicia o PC direto no Windows",
+        "Icon": "sug-windows",
+        "Id": "org.sug.windows",
+        "License": "GPL-2.0+",
+        "Name": "Botão do Windows",
+        "Version": "0.4"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

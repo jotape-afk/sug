@@ -14,6 +14,9 @@ SUG (so us guri): comandos
   sug anticheat      confere se o PC está pronto pros jogos com anti-cheat no Linux
   sug logo           edita o seu logo do terminal
   sug logo-padrao    volta pro logo do poste
+  sug wallpaper      abre o carrossel de wallpapers (Win+W); "sug wallpaper proximo" passa um
+  sug transicao X    troca a animação do wallpaper: circulo, onda, deslizar, esmaecer, aleatoria
+  sug mosaico        explica o mosaico (Win+T) e as prioridades das janelas
   sug visual         aplica o visual do SUG (barra, cores, widgets) no seu usuário
   sug versao         mostra a versão do SUG
   sug diagnostico    confere se as partes do SUG estão funcionando
@@ -48,6 +51,17 @@ case "${1:-ajuda}" in
         exec "${VISUAL:-kwrite}" "${HOME}/.config/sug/logo.txt"
         ;;
     logo-padrao) rm -f "${HOME}/.config/sug/logo.txt"; echo "Logo do poste de volta." ;;
+    wallpaper|wallpapers|carrossel) shift; exec sug-carrossel "$@" ;;
+    transicao|transição)
+        t="${2:-}"
+        case "$t" in circulo|onda|deslizar|esmaecer|aleatoria|nenhuma) ;; *) echo "Use: sug transicao circulo|onda|deslizar|esmaecer|aleatoria|nenhuma"; exit 1 ;; esac
+        mkdir -p "${HOME}/.config/sug"; touch "${HOME}/.config/sug/sug.conf"
+        sed -i '/^transicao=/d' "${HOME}/.config/sug/sug.conf"; echo "transicao=$t" >> "${HOME}/.config/sug/sug.conf"
+        echo "Transição do wallpaper: $t"
+        ;;
+    mosaico)
+        kdialog --title "Mosaico do SUG" --msgbox "Win+T liga e desliga o mosaico.\n\nCada janela tem uma prioridade:\n• Principal (pasta, navegador, jogo): fica com a maior parte da tela\n• Médio: divide a coluna do lado\n• Apoio (música, notas, terminal): fica pequena no canto\n\nWin+Shift+Seta pra cima: a janela atual vira principal\nWin+Shift+Seta pra baixo: vira apoio\nArraste uma janela em cima de outra pra trocar as duas de lugar." 2>/dev/null || echo "Win+T liga o mosaico. Win+Shift+Cima = principal, Win+Shift+Baixo = apoio. Arraste uma janela sobre outra pra trocar."
+        ;;
     visual)
         plasma-apply-lookandfeel -a org.sug.desktop --resetLayout
         kwriteconfig6 --file kwinrc --group Plugins --key sug-mosaicoEnabled true
@@ -62,6 +76,9 @@ case "${1:-ajuda}" in
         [[ "$m" == *true* ]] && echo "Mosaico: carregado" || echo "Mosaico: NÃO carregado"
         grep -E "^(SUG Mosaico|Edit Tiles)=" "${HOME}/.config/kglobalshortcutsrc" 2>/dev/null | sed 's/^/Atalho: /'
         flatpak info io.missioncenter.MissionCenter > /dev/null 2>&1 && echo "Gerenciador de tarefas: instalado" || echo "Gerenciador de tarefas: ainda não instalado"
+        [ -x /usr/libexec/sug/qml ] && echo "Carrossel: pronto" || echo "Carrossel: falta o programa qml"
+        for w in menu medidores botoes windows relogio musica uso; do [ -d "/usr/share/plasma/plasmoids/org.sug.$w" ] || echo "Falta o widget org.sug.$w"; done
+        grep -q "org.sug.menu" "${HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null && echo "Barra do SUG: em uso" || echo "Barra do SUG: não aplicada (rode: sug visual)"
         grep -q "Windows Boot Manager" <<< "$(efibootmgr 2>/dev/null)" && echo "Windows no menu de boot: sim" || echo "Windows no menu de boot: não (normal na máquina virtual)"
         ;;
     versao|versão) echo "SUG $(cat /usr/share/sug/versao) (base: $(. /usr/lib/os-release; echo "${VERSION_ID:-?}"))" ;;

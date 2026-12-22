@@ -22,7 +22,10 @@ O PC com o SUG baixa as atualizações sozinho, em segundo plano, e aplica na pr
 | Drivers | Os da placa AMD já vêm no sistema e atualizam junto |
 | Atualizações | Automáticas, com volta pra versão anterior (`sug voltar`) |
 | Visual | Tema SUG escuro, cor de destaque tirada do wallpaper, 14 wallpapers, barra flutuante embaixo, tela de boot com o símbolo |
-| Widgets | Relógio grande e música na área de trabalho |
+| Barra (0.4) | Igual à do protótipo: CPU/GPU/RAM na esquerda; menu, apps, wallpapers e mosaico no meio; botão "Windows", bandeja e relógio na direita |
+| Menu iniciar (0.4) | Menu próprio do SUG: busca de apps, ajustes e arquivos, grade de apps, recentes e rodapé com Ajustes, Windows, Bloquear e Energia. Abre na tecla Windows |
+| Wallpapers (0.4) | **Meta+W** abre o carrossel; Enter ou clique aplica com a troca em círculo saindo do cartão. **Meta+Shift+W** passa pro próximo. Roda do mouse no botão da barra também troca. "Adicionar foto" põe suas fotos no carrossel. Animação: `sug transicao circulo/onda/deslizar/esmaecer/aleatoria` |
+| Widgets (0.4) | Relógio grande, música (com barras) e Uso do PC, no estilo do protótipo |
 | Mosaico com prioridade | **Meta+T** liga e desliga. Principal fica com o espaço grande; médio e apoio vão pra coluna do canto. Arraste uma janela em cima de outra pra trocar. **Meta+Shift+Cima/Baixo** muda a prioridade da janela atual. Jogos ficam fora |
 | Botão do Windows | Na barra, no menu e em `sug windows`. Confirma, reinicia direto no Windows e, ao reiniciar por lá, volta pro SUG |
 | Gerenciador de tarefas | **Ctrl+Shift+Esc**. Processos, memória, processador e placa de vídeo (Mission Center, instalado no primeiro boot com internet) |
@@ -43,11 +46,9 @@ O próprio KDE já faz várias coisas do protótipo:
 
 ## Ainda só no protótipo (próximas versões)
 
-- carrossel de wallpapers (Meta+W) e a troca em círculo
 - layouts ao passar o mouse no maximizar. Por enquanto, o editor de blocos do KDE fica em **Meta+Shift+T**, e dá pra arrastar segurando **Shift**
 - vidro nas janelas, o estilo Anos 2000 completo e os 5 estilos de ícones
 - tela de boas-vindas e proteção de tela
-- medidores de CPU/GPU/RAM na barra
 - WinBoat (programas do Windows em janela, sem reiniciar)
 - aviso de "esse jogo só roda no Windows" e modo jogo
 

@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [{ "Name": "SUG" }],
+        "Description": "Wallpaper do SUG, com as trocas animadas do protótipo",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "org.sug.wallpaper",
+        "License": "GPL-2.0+",
+        "Name": "SUG (com transições)",
+        "Version": "0.4"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

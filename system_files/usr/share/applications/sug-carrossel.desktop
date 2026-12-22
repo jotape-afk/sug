@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Wallpapers
+GenericName=Carrossel de wallpapers
+Comment=Escolha o wallpaper num carrossel, com a troca animada
+Icon=preferences-desktop-wallpaper
+Exec=sug-carrossel
+Categories=Settings;DesktopSettings;
+X-KDE-Shortcuts=Meta+W
+Keywords=wallpaper;papel de parede;fundo;carrossel;tema;

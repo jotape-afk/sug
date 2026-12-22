@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "SUG" }],
+        "Category": "System Information",
+        "Description": "CPU, placa de vídeo e memória na barra",
+        "Icon": "utilities-system-monitor",
+        "Id": "org.sug.medidores",
+        "License": "GPL-2.0+",
+        "Name": "Medidores do SUG",
+        "Version": "0.4"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

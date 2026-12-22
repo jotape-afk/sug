@@ -1,0 +1,147 @@
+#!/usr/bin/python3
+"""Carrossel de wallpapers do SUG: sug-carrossel [proximo|anterior|aplicar ARQUIVO [circulo|onda|deslizar|esmaecer]]"""
+# Carrossel de wallpapers do SUG.
+#   sug-carrossel            abre o carrossel (Win+W)
+#   sug-carrossel proximo    passa pro próximo wallpaper (Win+Shift+W)
+#   sug-carrossel anterior   volta um
+#   sug-carrossel aplicar ARQUIVO [transicao]
+import glob, json, os, random, shutil, subprocess, sys, urllib.parse
+
+CASA = os.path.expanduser("~")
+MEUS = os.path.join(CASA, ".local/share/wallpapers")
+ORDEM = ["Montanha", "Pier", "Canion", "Predio", "Aurora", "Dalia", "Lanterna", "Mar", "Samambaia", "Dunas", "Vale", "Orbita", "Granito", "Lago"]
+FOTOS = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".jxl")
+CONF = os.path.join(CASA, ".config/sug/sug.conf")
+
+def conf(chave, padrao):
+    try:
+        for l in open(CONF):
+            if l.strip().startswith(chave + "="): return l.split("=", 1)[1].strip()
+    except OSError: pass
+    return padrao
+
+def maior_imagem(pasta):
+    ims = [f for f in glob.glob(pasta + "/contents/images/*") if f.lower().endswith(FOTOS)]
+    def area(f):
+        n = os.path.basename(f).split(".")[0]
+        try: w, h = n.split("x"); return int(w) * int(h)
+        except ValueError: return 0
+    return max(ims, key=area) if ims else None
+
+def nome_pacote(pasta):
+    try:
+        k = json.load(open(pasta + "/metadata.json"))["KPlugin"]
+        return k.get("Name[pt_BR]") or k.get("Name") or os.path.basename(pasta)
+    except Exception: return os.path.basename(pasta)
+
+def lista():
+    walls = []
+    for n in ORDEM:
+        p = "/usr/share/wallpapers/SUG-" + n
+        im = maior_imagem(p)
+        if im:
+            mini = "/usr/share/sug/miniaturas/SUG-%s.jpg" % n
+            walls.append({"nome": nome_pacote(p), "imagem": im, "mini": mini if os.path.exists(mini) else "", "meu": False})
+    if conf("so_sug", "sim") != "sim":
+        for p in sorted(glob.glob("/usr/share/wallpapers/*")):
+            if os.path.basename(p).startswith("SUG-"): continue
+            im = maior_imagem(p)
+            if im: walls.append({"nome": nome_pacote(p), "imagem": im, "mini": "", "meu": False})
+    if os.path.isdir(MEUS):
+        for f in sorted(os.listdir(MEUS), key=lambda x: os.path.getmtime(os.path.join(MEUS, x))):
+            c = os.path.join(MEUS, f)
+            if os.path.isfile(c) and f.lower().endswith(FOTOS):
+                walls.append({"nome": os.path.splitext(f)[0].replace("-", " ").replace("_", " ")[:40], "imagem": c, "mini": "", "meu": True})
+            elif os.path.isdir(c) and maior_imagem(c):
+                walls.append({"nome": nome_pacote(c), "imagem": maior_imagem(c), "mini": "", "meu": True})
+    return walls
+
+def atual():
+    try:
+        txt = open(os.path.join(CASA, ".config/plasma-org.kde.plasma.desktop-appletsrc")).read()
+    except OSError: return ""
+    for l in txt.splitlines():
+        if l.startswith("Image="):
+            v = l[6:].strip()
+            return urllib.parse.unquote(v[7:] if v.startswith("file://") else v)
+    return ""
+
+def aplicar(img, trans=None, x=0.5, y=0.5):
+    trans = trans or conf("transicao", "circulo")
+    if trans == "aleatoria": trans = random.choice(["circulo", "onda", "deslizar", "esmaecer"])
+    url = "file://" + urllib.parse.quote(img)
+    js = """
+    const ds = desktops();
+    for (let i = 0; i < ds.length; i++) {
+        const d = ds[i];
+        if (d.wallpaperPlugin !== "org.sug.wallpaper") d.wallpaperPlugin = "org.sug.wallpaper";
+        d.currentConfigGroup = ["Wallpaper", "org.sug.wallpaper", "General"];
+        d.writeConfig("Transicao", %s);
+        d.writeConfig("OrigemX", %s);
+        d.writeConfig("OrigemY", %s);
+        d.writeConfig("Image", %s);
+        d.reloadConfig && d.reloadConfig();
+    }""" % (json.dumps(trans), json.dumps(float(x)), json.dumps(float(y)), json.dumps(url))
+    subprocess.run(["gdbus", "call", "--session", "--dest", "org.kde.plasmashell", "--object-path", "/PlasmaShell",
+                    "--method", "org.kde.PlasmaShell.evaluateScript", js], stdout=subprocess.DEVNULL)
+    # a tela de bloqueio usa o mesmo
+    subprocess.run(["kwriteconfig6", "--file", "kscreenlockerrc", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image",
+                    "--group", "General", "--key", "Image", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def qml():
+    for c in ("/usr/libexec/sug/qml", "/usr/lib64/qt6/bin/qml", "/usr/bin/qml-qt6", "/usr/bin/qml6"):
+        if os.access(c, os.X_OK): return c
+    return shutil.which("qml")
+
+def abrir(inicio=None):
+    walls = lista()
+    agora = atual()
+    i = inicio if inicio is not None else next((k for k, w in enumerate(walls) if w["imagem"] == agora), 0)
+    run = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+    arq = os.path.join(run, "sug-carrossel.json")
+    json.dump({"walls": walls, "atual": i}, open(arq, "w"), ensure_ascii=False)
+    q = qml()
+    if not q:
+        subprocess.Popen(["systemsettings", "kcm_wallpaper"]); return
+    env = dict(os.environ, QML_XHR_ALLOW_FILE_READ="1", QT_QUICK_CONTROLS_STYLE="org.kde.desktop")
+    p = subprocess.run([q, "/usr/share/sug/carrossel/main.qml", "--", arq], env=env, capture_output=True, text=True)
+    for l in (p.stdout + "\n" + p.stderr).splitlines():
+        if "SUG|" not in l: continue
+        partes = l[l.index("SUG|"):].split("|")
+        if partes[1] == "ESCOLHA":
+            aplicar(partes[2], None, partes[3], partes[4])
+        elif partes[1] == "ADICIONAR":
+            os.makedirs(MEUS, exist_ok=True)
+            ultimo = None
+            for f in partes[2].split("\t"):
+                if os.path.isfile(f):
+                    destino = os.path.join(MEUS, os.path.basename(f))
+                    if os.path.abspath(f) != os.path.abspath(destino): shutil.copy2(f, destino)
+                    os.utime(destino)
+                    ultimo = destino
+            if ultimo:
+                aplicar(ultimo)
+                return abrir(len(lista()) - 1)
+        elif partes[1] == "REMOVER":
+            f = partes[2]
+            if f.startswith(MEUS + "/"):
+                subprocess.run(["gio", "trash", f])
+                return abrir(max(0, len(lista()) - 1))
+        elif partes[1] == "ERRO":
+            print("carrossel:", "|".join(partes[2:]), file=sys.stderr)
+
+def passo(d):
+    walls = lista()
+    if not walls: return
+    agora = atual()
+    i = next((k for k, w in enumerate(walls) if w["imagem"] == agora), -1)
+    aplicar(walls[(i + d) % len(walls)]["imagem"], None, 0.5, 1.0)
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if not a: abrir()
+    elif a[0] in ("proximo", "próximo"): passo(1)
+    elif a[0] == "anterior": passo(-1)
+    elif a[0] == "aplicar" and len(a) > 1: aplicar(os.path.abspath(a[1]), a[2] if len(a) > 2 else None)
+    elif a[0] == "lista": print(json.dumps(lista(), ensure_ascii=False, indent=1))
+    else: print(__doc__ or "uso: sug-carrossel [proximo|anterior|aplicar ARQUIVO]")

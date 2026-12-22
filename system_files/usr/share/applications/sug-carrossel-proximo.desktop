@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Próximo wallpaper
+Comment=Passa pro próximo wallpaper do carrossel
+Icon=go-next
+Exec=sug-carrossel proximo
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Shift+W

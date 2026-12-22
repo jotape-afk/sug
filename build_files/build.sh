@@ -4,10 +4,25 @@ set -ouex pipefail
 
 ### 1. Arquivos do SUG (tema, wallpapers, sons, scripts)
 cp -avf "/ctx/system_files"/. /
-chmod 755 /usr/bin/sug /usr/bin/sug-fetch /usr/bin/sug-windows /usr/libexec/sug/*
+chmod 755 /usr/bin/sug /usr/bin/sug-fetch /usr/bin/sug-windows /usr/bin/sug-carrossel /usr/libexec/sug/*
 
 ### 2. Pacotes que o SUG usa (a maioria já vem no Bazzite)
 dnf5 install -y --skip-unavailable fastfetch efibootmgr kdialog kf6-kconfig
+
+### 2b. O "qml" (roda o carrossel de wallpapers). No Fedora ele vem no pacote -devel,
+# então instala, guarda só o programa e tira o resto pra imagem não engordar.
+QML_BIN=""
+for c in /usr/lib64/qt6/bin/qml /usr/bin/qml-qt6 /usr/bin/qml6; do [ -x "$c" ] && QML_BIN="$c" && break; done
+if [ -z "$QML_BIN" ]; then
+    dnf5 install -y qt6-qtdeclarative-devel
+    cp /usr/lib64/qt6/bin/qml /usr/libexec/sug/qml
+    dnf5 remove -y qt6-qtdeclarative-devel
+else
+    cp "$QML_BIN" /usr/libexec/sug/qml
+fi
+chmod 755 /usr/libexec/sug/qml
+/usr/libexec/sug/qml --version
+test -f /usr/lib64/qt6/qml/org/sug/ui/qmldir
 
 ### 3. Nome do sistema
 sed -i 's/^NAME=.*/NAME="SUG"/; s/^PRETTY_NAME=.*/PRETTY_NAME="SUG (so us guri)"/' /usr/lib/os-release
