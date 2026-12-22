@@ -83,7 +83,9 @@ case "${1:-ajuda}" in
         systemctl --user is-active sug-reserva.service > /dev/null 2>&1 && echo "ATENÇÃO: a interface do SUG caiu e a do KDE entrou de reserva. Veja: journalctl --user -u sug-shell -b"
         [ -x /usr/libexec/sug/qml ] && echo "Carrossel: pronto" || echo "Carrossel: falta o programa qml"
         for w in menu medidores botoes windows relogio musica uso; do [ -d "/usr/share/plasma/plasmoids/org.sug.$w" ] || echo "Falta o widget org.sug.$w"; done
-        grep -q "org.sug.menu" "${HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null && echo "Barra do SUG: em uso" || echo "Barra do SUG: não aplicada (rode: sug visual)"
+        if [ ! -e "${XDG_RUNTIME_DIR}/sug-sessao" ]; then
+            grep -q "org.sug.menu" "${HOME}/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null && echo "Barra do SUG no KDE: em uso" || echo "Barra do SUG no KDE: não aplicada (rode: sug visual)"
+        fi
         grep -q "Windows Boot Manager" <<< "$(efibootmgr 2>/dev/null)" && echo "Windows no menu de boot: sim" || echo "Windows no menu de boot: não (normal na máquina virtual)"
         ;;
     interface)

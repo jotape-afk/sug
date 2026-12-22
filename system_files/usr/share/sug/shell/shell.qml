@@ -33,8 +33,8 @@ ShellRoot {
             id: tela
             required property var modelData
             readonly property bool ehPrincipal: modelData === raiz.principal
-            readonly property real W: modelData.width
-            readonly property real H: modelData.height
+            readonly property real largura: modelData.width
+            readonly property real altura: modelData.height
 
             // ---------- wallpaper ----------
             PanelWindow {
@@ -73,7 +73,7 @@ ShellRoot {
                         else menuMesa.visible = false
                     }
                 }
-                MenuMesa { id: menuMesa; visible: false; tw: tela.W; th: tela.H }
+                MenuMesa { id: menuMesa; visible: false; tw: tela.largura; th: tela.altura }
             }
 
             // ---------- widgets ----------
@@ -81,7 +81,7 @@ ShellRoot {
                 screen: tela.modelData
                 visible: tela.ehPrincipal
                 anchors { top: true; right: true }
-                margins { top: Math.round(0.05 * (tela.H - Tema.barh - 20 - 132 - 16) + 8); right: Math.round(0.03 * (tela.W - 300 - 16) + 8) }
+                margins { top: Math.round(0.05 * (tela.altura - Tema.barh - 20 - 132 - 16) + 8); right: Math.round(0.03 * (tela.largura - 300 - 16) + 8) }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "sug-widget"
@@ -94,13 +94,13 @@ ShellRoot {
                 screen: tela.modelData
                 visible: tela.ehPrincipal
                 anchors { top: true; right: true }
-                margins { top: Math.round(0.36 * (tela.H - Tema.barh - 20 - 186 - 16) + 8); right: Math.round(0.03 * (tela.W - 340 - 16) + 8) }
+                margins { top: Math.round(0.36 * (tela.altura - Tema.barh - 20 - 186 - 16) + 8); right: Math.round(0.03 * (tela.largura - 340 - 16) + 8) }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "sug-widget"
                 implicitWidth: 340; implicitHeight: 186
                 color: "transparent"
-                WidgetMusica { anchors.fill: parent; gx: tela.W - 340 - jMusica.margins.right; gy: jMusica.margins.top; tw: tela.W; th: tela.H }
+                WidgetMusica { anchors.fill: parent; gx: tela.largura - 340 - jMusica.margins.right; gy: jMusica.margins.top; tw: tela.largura; th: tela.altura }
             }
 
             // ---------- barra ----------
@@ -116,8 +116,8 @@ ShellRoot {
                 color: "transparent"
                 BarraConteudo {
                     anchors.fill: parent
-                    telaW: tela.W; telaH: tela.H
-                    gx: 10; gy: tela.H - 10 - Tema.barh
+                    telaW: tela.largura; telaH: tela.altura
+                    gx: 10; gy: tela.altura - 10 - Tema.barh
                     janela: jBarra
                 }
             }
