@@ -20,7 +20,8 @@ Column {
         bodySupported: true
         imageSupported: true
         onNotification: (n) => {
-            if (c.naoPerturbe) return
+            Estado.guardarAviso(n)
+            if (Estado.cfg.naoPerturbe) return
             n.tracked = true
             // no máximo 3 na tela, como no protótipo
             const L = servidor.trackedNotifications.values

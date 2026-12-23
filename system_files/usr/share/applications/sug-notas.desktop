@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Bloco de notas
+GenericName=Anotações rápidas
+Comment=Escreva e pronto: salva sozinho em Documentos/Notas
+Icon=accessories-text-editor
+Exec=sug-shell-cmd notas %f
+MimeType=text/plain;
+Categories=Utility;TextEditor;
+Keywords=notas;texto;txt;bloco;anotação;notepad;

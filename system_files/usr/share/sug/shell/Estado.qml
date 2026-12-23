@@ -24,6 +24,7 @@ Singleton {
     property bool carrosselAberto: false
     property bool ajustesAberto: false
     property bool areaAberta: false
+    property string painel: ""          // "rapidos" | "central" | ""
     property string ajustesAba: "wall"
 
     // ---- ajustes (os mesmos do protótipo) ----
@@ -33,6 +34,9 @@ Singleton {
         barra: "flutuante", alinhar: "centro", altura: 52, medidores: true,
         widgets: ({ relogio: true, musica: true, uso: false }),
         prioridades: ({}),
+        posWidgets: ({}),
+        naoPerturbe: false,
+        luzNoturna: false,
         trocarSozinho: 0, vidroNosProgramas: true
     })
     property var cfg: padrao
@@ -63,7 +67,7 @@ Singleton {
     readonly property var preferidos: [
         ["org.kde.dolphin"], ["org.mozilla.firefox", "firefox"], ["steam", "com.valvesoftware.Steam"], ["org.kde.konsole"],
         ["sug-tarefas", "io.missioncenter.MissionCenter"], ["sug-ajustes"], ["sug-carrossel"],
-        ["org.kde.elisa", "com.spotify.Client", "spotify"], ["org.kde.gwenview"], ["org.kde.kate", "org.kde.kwrite"],
+        ["org.kde.elisa", "com.spotify.Client", "spotify"], ["org.kde.gwenview"], ["sug-notas"],
         ["libreoffice-writer", "org.libreoffice.LibreOffice.writer"], ["org.kde.discover", "io.github.kolunmi.Bazaar"], ["net.lutris.Lutris", "lutris"],
         ["com.heroicgameslauncher.hgl"], ["org.kde.spectacle"], ["org.kde.ark"], ["org.kde.kcalc", "org.kde.kalk"], ["sug-windows"]]
     readonly property var grade: preferidos.map(l => l.find(i => appPorId[i])).filter(i => i).map(i => appPorId[i])
@@ -76,7 +80,7 @@ Singleton {
     // ícones do protótipo pros apps que ele tinha
     readonly property var iconesSug: ({
         "org.kde.dolphin": "files", "org.kde.konsole": "term", "org.kde.elisa": "music", "sug-tarefas": "monitor",
-        "io.missioncenter.MissionCenter": "monitor", "sug-ajustes": "settings",
+        "io.missioncenter.MissionCenter": "monitor", "sug-ajustes": "settings", "sug-notas": "notes",
         "org.kde.kate": "notes", "org.kde.kwrite": "notes", "sug-carrossel": "walls", "org.kde.gwenview": "view", "sug-windows": "win"
     })
     function icone(id, nomeIcone) {
@@ -88,7 +92,7 @@ Singleton {
     // ---- caminhos ----
     readonly property string casa: Quickshell.env("HOME") || "/tmp"
     readonly property string usuario: Quickshell.env("USER") || "você"
-    property string versao: "0.7"
+    property string versao: "0.8"
     FileView { id: arqVersao; path: "/usr/share/sug/versao"; blockLoading: true; printErrors: false; onLoaded: e.versao = text().trim() || e.versao }
     readonly property string pastaConf: (Quickshell.env("XDG_CONFIG_HOME") || casa + "/.config") + "/sug"
 
@@ -98,6 +102,7 @@ Singleton {
     function abrirApp(a) {
         if (!a) return
         if (a.id === "sug-ajustes") { menuAberto = false; ajustesAberto = true; return }
+        if (a.id === "sug-notas") { menuAberto = false; abrirNota(""); return }
         if (a.arquivo) rodar(["sh", "-c", 'gio launch "$1" || kioclient exec "$1"', "sug", a.arquivo])
     }
     // desfoque de verdade (Quickshell 0.3 + KWin): o vidro mostra o que está atrás, não só o wallpaper
@@ -121,6 +126,9 @@ Singleton {
         aplicarWall(walls[(i + d + walls.length) % walls.length].imagem, undefined, x === undefined ? 0.5 : x, y === undefined ? 1 : y)
     }
     function mudarTransicao(t) { transicao = t; salvar() }
+    // onde cada widget fica (se a pessoa arrastou); senão, a posição padrão do protótipo
+    function posWidget(nome, xp, yp) { const p = (cfg.posWidgets || {})[nome]; return p ? Qt.point(p.x, p.y) : Qt.point(xp, yp) }
+    function guardarPosWidget(nome, p) { const m = Object.assign({}, cfg.posWidgets || {}); m[nome] = { x: p.x, y: p.y }; ajustar({ posWidgets: m }) }
     // prioridade de um app no mosaico (Win+T): vai pro kwinrc, onde o script do mosaico lê
     function mudarPrioridade(id, v) {
         const p = Object.assign({}, cfg.prioridades || {})
@@ -148,6 +156,61 @@ Singleton {
             if (d.wallpaper) { transicaoAgora = "nenhuma"; wallImagem = d.wallpaper }
         } catch (x) {}
     }
+
+    // ---- histórico de notificações (central de notificações) ----
+    property var avisos: []              // [{app, titulo, corpo, icone, hora}]
+    property int avisosNaoLidos: 0
+    function guardarAviso(n) {
+        const d = new Date()
+        avisos = [{ app: n.appName || "", titulo: n.summary || n.appName || "", corpo: n.body || "", icone: n.image || n.appIcon || "",
+                    hora: Qt.formatTime(d, "hh:mm") }].concat(avisos).slice(0, 50)
+        if (painel !== "central") avisosNaoLidos++
+    }
+
+    // ---- ajustes rápidos ----
+    property bool wifiLigado: true
+    property bool temBrilho: false
+    property real brilho: 1
+    Process {
+        id: estadoRapido
+        command: ["sh", "-c", 'printf "wifi=%s\n" "$(nmcli -t radio wifi 2>/dev/null)"; if command -v brightnessctl >/dev/null && ls /sys/class/backlight/* >/dev/null 2>&1; then printf "brilho=%s/%s\n" "$(brightnessctl g)" "$(brightnessctl m)"; fi']
+        stdout: SplitParser {
+            onRead: (l) => {
+                if (l.startsWith("wifi=")) e.wifiLigado = l.slice(5).trim() !== "disabled"
+                else if (l.startsWith("brilho=")) { const p = l.slice(7).split("/"); e.temBrilho = true; e.brilho = Number(p[0]) / Math.max(1, Number(p[1])) }
+            }
+        }
+    }
+    function lerRapidos() { estadoRapido.running = true }
+    function ligarWifi(on) { wifiLigado = on; rodar(["nmcli", "radio", "wifi", on ? "on" : "off"]) }
+    function mudarBrilho(v) { brilho = v; rodar(["brightnessctl", "-q", "s", Math.max(5, Math.round(v * 100)) + "%"]) }
+    function ligarLuzNoturna(on) {
+        ajustar({ luzNoturna: on })
+        rodar(["sh", "-c", 'kwriteconfig6 --file kwinrc --group NightColor --key Active "$1" && kwriteconfig6 --file kwinrc --group NightColor --key Mode Constant && kwriteconfig6 --file kwinrc --group NightColor --key NightTemperature 4200 && gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure', "sug", on ? "true" : "false"])
+    }
+    onPainelChanged: if (painel === "rapidos") lerRapidos()
+
+    // ---- bloco de notas: cada nota aberta é uma janela ----
+    property var notas: []                       // [{id, caminho}]
+    property string pastaDocumentos: casa + "/Documentos"
+    readonly property string pastaNotas: pastaDocumentos + "/Notas"
+    property int _proxNota: 1
+    function abrirNota(caminho) {
+        if (caminho) { const ja = notas.find(x => x.caminho === caminho); if (ja) return }
+        notas = notas.concat([{ id: _proxNota++, caminho: caminho || "" }])
+    }
+    function fecharNota(id) { notas = notas.filter(x => x.id !== id) }
+    Process {
+        id: docs
+        command: ["sh", "-c", 'd=$(xdg-user-dir DOCUMENTS 2>/dev/null); [ -n "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Documentos"; mkdir -p "$d/Notas"; echo "$d"']
+        stdout: StdioCollector { onStreamFinished: { const d = this.text.trim(); if (d) e.pastaDocumentos = d } }
+    }
+    Process {
+        id: escolherNotaP
+        command: ["kdialog", "--title", "Abrir no bloco de notas", "--getopenfilename", e.pastaNotas, "text/plain"]
+        stdout: StdioCollector { onStreamFinished: { const f = this.text.trim(); if (f) e.abrirNota(f) } }
+    }
+    function escolherNota() { escolherNotaP.running = true }
 
     // ---- área de transferência (Win+V): últimas 25 coisas copiadas, as fixadas ficam ----
     property var copias: []          // [{t: texto, pin: bool}]
@@ -182,6 +245,7 @@ Singleton {
                 else if (m.tipo === "menu") { e.carrosselAberto = false; e.menuAberto = !e.menuAberto }
                 else if (m.tipo === "carrossel") { e.menuAberto = false; e.carrosselAberto = !e.carrosselAberto }
                 else if (m.tipo === "copiado") e.guardarCopia(m.texto)
+                else if (m.tipo === "notas") e.abrirNota(m.arquivo || "")
                 else if (m.tipo === "area") { e.menuAberto = false; e.carrosselAberto = false; e.areaAberta = !e.areaAberta }
                 else if (m.tipo === "ajustes") { e.menuAberto = false; e.ajustesAberto = true }
                 else if (m.tipo === "proximo") e.passo(1)
@@ -275,6 +339,7 @@ Singleton {
     Component.onCompleted: {
         Quickshell.execDetached(["mkdir", "-p", e.pastaConf])
         carregar()
+        docs.running = true
         try { copias = JSON.parse(arqArea.text() || "[]") } catch (x) { copias = [] }
         recarregarWalls()
         recarregarApps()

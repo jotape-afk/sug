@@ -136,7 +136,8 @@ Item {
             naBarra: true
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: rw.implicitWidth + 18
-            onClicado: Estado.rodar(["systemsettings", "kcm_networkmanagement"])
+            ligado: Estado.painel === "rapidos"
+            onClicado: Estado.painel = Estado.painel === "rapidos" ? "" : "rapidos"
             Row {
                 id: rw
                 anchors.centerIn: parent

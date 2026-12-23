@@ -17,6 +17,7 @@ XML = """<node><interface name="org.sug.Shell">
 <method name="janelas"><arg type="s" name="lista" direction="in"/></method>
 <method name="menu"/><method name="carrossel"/><method name="ajustes"/><method name="area"/><method name="proximo"/><method name="anterior"/>
 <method name="abrir"><arg type="s" name="oque" direction="in"/></method>
+<method name="notas"><arg type="s" name="arquivo" direction="in"/></method>
 </interface></node>"""
 
 def chamada(con, remetente, caminho, iface, metodo, params, inv):
@@ -25,6 +26,8 @@ def chamada(con, remetente, caminho, iface, metodo, params, inv):
         except Exception: pass
     elif metodo == "abrir":
         sai({"tipo": params.unpack()[0]})
+    elif metodo == "notas":
+        sai({"tipo": "notas", "arquivo": params.unpack()[0]})
     else:
         sai({"tipo": metodo})
     inv.return_value(None)

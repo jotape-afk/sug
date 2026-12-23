@@ -1,6 +1,11 @@
 #!/usr/bin/bash
-# Manda um pedido pra interface do SUG (menu, carrossel, proximo, anterior...).
-# Na sessão do KDE normal, o carrossel e a troca de wallpaper usam o jeito antigo.
+# Manda um pedido pra interface do SUG (menu, carrossel, proximo, anterior, ajustes, area, notas ARQUIVO...).
+# Na sessão do KDE normal, cada pedido cai num programa equivalente.
+if [ "$1" = notas ]; then
+    f="${2:-}"; [ -n "$f" ] && f=$(realpath -- "${f#file://}" 2>/dev/null || echo "$f")
+    gdbus call --session --dest org.sug.Shell --object-path /Shell --method org.sug.Shell.notas "$f" > /dev/null 2>&1 && exit 0
+    exec kwrite ${f:+"$f"}
+fi
 if gdbus call --session --dest org.sug.Shell --object-path /Shell --method "org.sug.Shell.$1" > /dev/null 2>&1; then exit 0; fi
 case "$1" in
     carrossel) exec sug-carrossel ;;

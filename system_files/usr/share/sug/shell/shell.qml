@@ -83,47 +83,56 @@ ShellRoot {
                 MenuMesa { id: menuMesa; visible: false; tw: tela.largura; th: tela.altura }
             }
 
-            // ---------- widgets ----------
+            // ---------- widgets (arraste pra mudar de lugar; botão direito tira da área de trabalho) ----------
             PanelWindow {
+                id: jRelogio
                 screen: tela.modelData
+                readonly property string nome: "relogio"
                 visible: tela.ehPrincipal && !!Estado.cfg.widgets.relogio
-                anchors { top: true; right: true }
-                margins { top: Math.round(0.05 * (tela.altura - Tema.barh - 20 - 132 - 16) + 8); right: Math.round(0.03 * (tela.largura - 300 - 16) + 8) }
+                anchors { top: true; left: true }
+                property point pos: Estado.posWidget(nome, tela.largura - 300 - Math.round(0.03 * (tela.largura - 300 - 16) + 8), Math.round(0.05 * (tela.altura - Tema.barh - 20 - 132 - 16) + 8))
+                margins { left: pos.x; top: pos.y }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "sug-widget"
                 implicitWidth: 300; implicitHeight: 132
                 color: "transparent"
+                ArrastaWidget { janela: jRelogio; largura: tela.largura; altura: tela.altura }
                 WidgetRelogio { anchors.fill: parent }
             }
             PanelWindow {
                 id: jMusica
                 screen: tela.modelData
+                readonly property string nome: "musica"
                 visible: tela.ehPrincipal && !!Estado.cfg.widgets.musica
-                anchors { top: true; right: true }
-                margins { top: Math.round(0.36 * (tela.altura - Tema.barh - 20 - 186 - 16) + 8); right: Math.round(0.03 * (tela.largura - 340 - 16) + 8) }
+                anchors { top: true; left: true }
+                property point pos: Estado.posWidget(nome, tela.largura - 340 - Math.round(0.03 * (tela.largura - 340 - 16) + 8), Math.round(0.36 * (tela.altura - Tema.barh - 20 - 186 - 16) + 8))
+                margins { left: pos.x; top: pos.y }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "sug-widget"
                 implicitWidth: 340; implicitHeight: 186
                 color: "transparent"
                 BackgroundEffect.blurRegion: Region { item: wMusica; radius: Tema.raio }
-                WidgetMusica { id: wMusica; anchors.fill: parent; gx: tela.largura - 340 - jMusica.margins.right; gy: jMusica.margins.top; tw: tela.largura; th: tela.altura }
+                ArrastaWidget { janela: jMusica; largura: tela.largura; altura: tela.altura }
+                WidgetMusica { id: wMusica; anchors.fill: parent; gx: jMusica.pos.x; gy: jMusica.pos.y; tw: tela.largura; th: tela.altura }
             }
-
             PanelWindow {
                 id: jUso
                 screen: tela.modelData
+                readonly property string nome: "uso"
                 visible: tela.ehPrincipal && !!Estado.cfg.widgets.uso
-                anchors { top: true; right: true }
-                margins { top: Math.round(0.68 * (tela.altura - Tema.barh - 20 - 150 - 16) + 8); right: Math.round(0.03 * (tela.largura - 280 - 16) + 8) }
+                anchors { top: true; left: true }
+                property point pos: Estado.posWidget(nome, tela.largura - 280 - Math.round(0.03 * (tela.largura - 280 - 16) + 8), Math.round(0.68 * (tela.altura - Tema.barh - 20 - 150 - 16) + 8))
+                margins { left: pos.x; top: pos.y }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "sug-widget"
                 implicitWidth: 280; implicitHeight: 150
                 color: "transparent"
                 BackgroundEffect.blurRegion: Region { item: wUso; radius: Tema.raio }
-                WidgetUso { id: wUso; anchors.fill: parent; gx: tela.largura - 280 - jUso.margins.right; gy: jUso.margins.top; tw: tela.largura; th: tela.altura }
+                ArrastaWidget { janela: jUso; largura: tela.largura; altura: tela.altura }
+                WidgetUso { id: wUso; anchors.fill: parent; gx: jUso.pos.x; gy: jUso.pos.y; tw: tela.largura; th: tela.altura }
             }
 
             // ---------- barra ----------
@@ -211,6 +220,43 @@ ShellRoot {
         CarrosselVista { id: vista; anchors.fill: parent; aberto: Estado.carrosselAberto }
     }
 
+    // ---------- ajustes rápidos e central de notificações (clicando na rede/volume ou no relógio) ----------
+    PanelWindow {
+        id: jPainel
+        screen: raiz.principal
+        visible: Estado.painel !== ""
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "sug-painel"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        color: "transparent"
+        MouseArea { anchors.fill: parent; onClicked: Estado.painel = "" }
+        BackgroundEffect.blurRegion: Region { item: Estado.painel === "rapidos" ? rapido : centralNotif; radius: Tema.raio * 1.1 }
+        PainelRapido {
+            id: rapido
+            visible: Estado.painel === "rapidos"
+            width: Math.min(380, jPainel.width - 20)
+            height: implicitHeight
+            x: jPainel.width - width - 10
+            y: jPainel.height - Tema.barh - 20 - height
+            gx: x; gy: y; tw: jPainel.width; th: jPainel.height
+            MouseArea { anchors.fill: parent; z: -1 }
+        }
+        PainelCentral {
+            id: centralNotif
+            visible: Estado.painel === "central"
+            width: Math.min(380, jPainel.width - 20)
+            height: Math.min(820, jPainel.height - Tema.barh - 34)
+            x: jPainel.width - width - 10
+            y: jPainel.height - Tema.barh - 20 - height
+            gx: x; gy: y; tw: jPainel.width; th: jPainel.height
+            MouseArea { anchors.fill: parent; z: -1 }
+            focus: true
+            Keys.onEscapePressed: Estado.painel = ""
+        }
+    }
+
     // ---------- área de transferência (Win+V) ----------
     PanelWindow {
         id: jArea
@@ -248,6 +294,23 @@ ShellRoot {
         onVisibleChanged: if (!visible && Estado.ajustesAberto) Estado.ajustesAberto = false
         BackgroundEffect.blurRegion: Region { item: painelAjustes }
         AjustesPainel { id: painelAjustes; anchors.fill: parent }
+    }
+
+    // ---------- bloco de notas (uma janela por nota) ----------
+    Instantiator {
+        model: Estado.notas
+        delegate: FloatingWindow {
+            id: jNota
+            required property var modelData
+            visible: true
+            title: bloco.titulo
+            implicitWidth: 620
+            implicitHeight: 460
+            color: "transparent"
+            onVisibleChanged: if (!visible) Estado.fecharNota(modelData.id)
+            BackgroundEffect.blurRegion: Region { item: bloco }
+            BlocoNotas { id: bloco; anchors.fill: parent; caminho: jNota.modelData.caminho; onFecharPedido: Estado.fecharNota(jNota.modelData.id) }
+        }
     }
 
     // ---------- notificações ----------

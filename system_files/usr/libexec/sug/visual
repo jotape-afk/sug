@@ -363,6 +363,13 @@ def main():
     subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme", "__aurorae__svg__SUG"])
     subprocess.run(["gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/KWin", "--method", "org.kde.KWin.reconfigure"],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # o efeito de desfoque só relê a força quando é recarregado
+    for metodo, nome in (("reconfigureEffect", "blur"),) if desf > 0 else (("unloadEffect", "blur"),):
+        subprocess.run(["gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/Effects", "--method", "org.kde.kwin.Effects." + metodo, nome],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if desf > 0:
+        subprocess.run(["gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/Effects", "--method", "org.kde.kwin.Effects.loadEffect", "blur"],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 if __name__ == "__main__":
     main()
