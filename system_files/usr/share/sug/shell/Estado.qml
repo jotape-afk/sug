@@ -23,6 +23,7 @@ Singleton {
     property bool menuAberto: false
     property bool carrosselAberto: false
     property bool ajustesAberto: false
+    property bool areaAberta: false
     property string ajustesAba: "wall"
 
     // ---- ajustes (os mesmos do protótipo) ----
@@ -31,6 +32,7 @@ Singleton {
         icones: "vidro", meusIcones: ({}), simbolo: "",
         barra: "flutuante", alinhar: "centro", altura: 52, medidores: true,
         widgets: ({ relogio: true, musica: true, uso: false }),
+        prioridades: ({}),
         trocarSozinho: 0, vidroNosProgramas: true
     })
     property var cfg: padrao
@@ -56,11 +58,11 @@ Singleton {
     property var apps: []
     property var recentes: []
     readonly property var appPorId: { const m = {}; apps.forEach(a => m[a.id] = a); return m }
-    property var fixados: ["org.kde.dolphin", "org.mozilla.firefox", "firefox", "steam", "com.valvesoftware.Steam", "org.kde.konsole", "sug-tarefas", "systemsettings"]
+    property var fixados: ["org.kde.dolphin", "org.mozilla.firefox", "firefox", "steam", "com.valvesoftware.Steam", "org.kde.konsole", "sug-tarefas", "sug-ajustes"]
     // a ordem da grade do menu (o primeiro que existir de cada linha)
     readonly property var preferidos: [
         ["org.kde.dolphin"], ["org.mozilla.firefox", "firefox"], ["steam", "com.valvesoftware.Steam"], ["org.kde.konsole"],
-        ["sug-tarefas", "io.missioncenter.MissionCenter"], ["systemsettings", "org.kde.systemsettings"], ["sug-carrossel"],
+        ["sug-tarefas", "io.missioncenter.MissionCenter"], ["sug-ajustes"], ["sug-carrossel"],
         ["org.kde.elisa", "com.spotify.Client", "spotify"], ["org.kde.gwenview"], ["org.kde.kate", "org.kde.kwrite"],
         ["libreoffice-writer", "org.libreoffice.LibreOffice.writer"], ["org.kde.discover", "io.github.kolunmi.Bazaar"], ["net.lutris.Lutris", "lutris"],
         ["com.heroicgameslauncher.hgl"], ["org.kde.spectacle"], ["org.kde.ark"], ["org.kde.kcalc", "org.kde.kalk"], ["sug-windows"]]
@@ -74,7 +76,7 @@ Singleton {
     // ícones do protótipo pros apps que ele tinha
     readonly property var iconesSug: ({
         "org.kde.dolphin": "files", "org.kde.konsole": "term", "org.kde.elisa": "music", "sug-tarefas": "monitor",
-        "io.missioncenter.MissionCenter": "monitor", "systemsettings": "settings", "org.kde.systemsettings": "settings",
+        "io.missioncenter.MissionCenter": "monitor", "sug-ajustes": "settings",
         "org.kde.kate": "notes", "org.kde.kwrite": "notes", "sug-carrossel": "walls", "org.kde.gwenview": "view", "sug-windows": "win"
     })
     function icone(id, nomeIcone) {
@@ -86,14 +88,20 @@ Singleton {
     // ---- caminhos ----
     readonly property string casa: Quickshell.env("HOME") || "/tmp"
     readonly property string usuario: Quickshell.env("USER") || "você"
-    property string versao: "0.6"
+    property string versao: "0.7"
     FileView { id: arqVersao; path: "/usr/share/sug/versao"; blockLoading: true; printErrors: false; onLoaded: e.versao = text().trim() || e.versao }
     readonly property string pastaConf: (Quickshell.env("XDG_CONFIG_HOME") || casa + "/.config") + "/sug"
 
     // ---- comandos ----
     function rodar(cmd) { Quickshell.execDetached(cmd) }
     function sh(texto) { Quickshell.execDetached(["sh", "-c", texto]) }
-    function abrirApp(a) { if (a && a.arquivo) rodar(["sh", "-c", 'gio launch "$1" || kioclient exec "$1"', "sug", a.arquivo]) }
+    function abrirApp(a) {
+        if (!a) return
+        if (a.id === "sug-ajustes") { menuAberto = false; ajustesAberto = true; return }
+        if (a.arquivo) rodar(["sh", "-c", 'gio launch "$1" || kioclient exec "$1"', "sug", a.arquivo])
+    }
+    // desfoque de verdade (Quickshell 0.3 + KWin): o vidro mostra o que está atrás, não só o wallpaper
+    readonly property bool desfoqueReal: Quickshell.env("SUG_DESFOQUE_REAL") === "1"
     function atalhoKwin(nome) { rodar(["gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/component/kwin", "--method", "org.kde.kglobalaccel.Component.invokeShortcut", nome]) }
     function janela(acao, id) { if (ponte.running) ponte.write(acao + " " + id + "\n") }
 
@@ -113,6 +121,13 @@ Singleton {
         aplicarWall(walls[(i + d + walls.length) % walls.length].imagem, undefined, x === undefined ? 0.5 : x, y === undefined ? 1 : y)
     }
     function mudarTransicao(t) { transicao = t; salvar() }
+    // prioridade de um app no mosaico (Win+T): vai pro kwinrc, onde o script do mosaico lê
+    function mudarPrioridade(id, v) {
+        const p = Object.assign({}, cfg.prioridades || {})
+        p[String(id).toLowerCase()] = v
+        ajustar({ prioridades: p })
+        rodar(["sh", "-c", 'kwriteconfig6 --file kwinrc --group Script-sug-mosaico --key prioridades "$1" && gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure', "sug", JSON.stringify(p)])
+    }
 
     // ---- guardar escolhas ----
     FileView {
@@ -134,6 +149,24 @@ Singleton {
         } catch (x) {}
     }
 
+    // ---- área de transferência (Win+V): últimas 25 coisas copiadas, as fixadas ficam ----
+    property var copias: []          // [{t: texto, pin: bool}]
+    FileView { id: arqArea; path: (Quickshell.env("XDG_STATE_HOME") || e.casa + "/.local/state") + "/sug/area.json"; blockLoading: true; printErrors: false }
+    function guardarCopia(t) {
+        if (!t || !t.trim()) return
+        const L = copias.filter(c => c.t !== t)
+        const fix = L.filter(c => c.pin), resto = L.filter(c => !c.pin)
+        const velho = copias.find(c => c.t === t)
+        const novo = { t: t, pin: !!(velho && velho.pin) }
+        copias = novo.pin ? [novo].concat(fix.filter(c => c !== novo), resto).slice(0, 40) : fix.concat([novo], resto).slice(0, Math.max(25, fix.length + 1))
+        salvarArea()
+    }
+    function usarCopia(c) { areaAberta = false; rodar(["sh", "-c", 'printf "%s" "$1" | wl-copy', "sug", c.t]) }
+    function fixarCopia(i) { const L = copias.slice(); L[i] = { t: L[i].t, pin: !L[i].pin }; copias = L.filter(c => c.pin).concat(L.filter(c => !c.pin)); salvarArea() }
+    function apagarCopia(i) { const L = copias.slice(); L.splice(i, 1); copias = L; salvarArea() }
+    function limparCopias() { copias = copias.filter(c => c.pin); salvarArea() }
+    function salvarArea() { rodar(["mkdir", "-p", (Quickshell.env("XDG_STATE_HOME") || e.casa + "/.local/state") + "/sug"]); arqArea.setText(JSON.stringify(copias)) }
+
     // ---- ponte com o sistema ----
     Process {
         id: ponte
@@ -148,6 +181,8 @@ Singleton {
                 else if (m.tipo === "uso") e.uso = m
                 else if (m.tipo === "menu") { e.carrosselAberto = false; e.menuAberto = !e.menuAberto }
                 else if (m.tipo === "carrossel") { e.menuAberto = false; e.carrosselAberto = !e.carrosselAberto }
+                else if (m.tipo === "copiado") e.guardarCopia(m.texto)
+                else if (m.tipo === "area") { e.menuAberto = false; e.carrosselAberto = false; e.areaAberta = !e.areaAberta }
                 else if (m.tipo === "ajustes") { e.menuAberto = false; e.ajustesAberto = true }
                 else if (m.tipo === "proximo") e.passo(1)
                 else if (m.tipo === "anterior") e.passo(-1)
@@ -221,7 +256,8 @@ Singleton {
         interval: 1500
         onTriggered: e.rodar(["/usr/libexec/sug/visual", JSON.stringify({
             estilo: e.cfg.estilo, claro: e.cfg.tema === "claro", acc: Tema.hex(Tema.acc), onacc: Tema.hex(Tema.onacc),
-            pnl: Tema.hex(Tema.pnl), pa: Tema.pa, raio: e.cfg.raio, kvantum: e.cfg.vidroNosProgramas })])
+            pnl: Tema.hex(Tema.pnl), pa: Tema.pa, raio: e.cfg.raio, raioJanela: 0, kvantum: e.cfg.vidroNosProgramas,
+            desfoque: e.cfg.desfoque, velocidade: e.cfg.velocidade })])
     }
     function atualizarJanelas() { visualJanelas.restart() }
 
@@ -239,6 +275,7 @@ Singleton {
     Component.onCompleted: {
         Quickshell.execDetached(["mkdir", "-p", e.pastaConf])
         carregar()
+        try { copias = JSON.parse(arqArea.text() || "[]") } catch (x) { copias = [] }
         recarregarWalls()
         recarregarApps()
         // avisa a tela de carregamento do KDE que a área de trabalho já subiu

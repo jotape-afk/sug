@@ -26,8 +26,17 @@ const ligadas = {};             // id -> sinais já conectados
 const id = w => String(w.internalId);
 const porId = i => workspace.windowList().find(w => id(w) === i);
 
+// prioridades escolhidas em Ajustes do SUG > Janelas (ficam no kwinrc, grupo Script-sug-mosaico)
+let escolhidas = {};
+function lerEscolhidas() {
+    try { escolhidas = JSON.parse(readConfig("prioridades", "{}") || "{}"); } catch (e) { escolhidas = {}; }
+}
+lerEscolhidas();
+if (options.configChanged) options.configChanged.connect(() => { lerEscolhidas(); if (ligado) organizar(); });
+
 function prioridadePadrao(w) {
     const d = (w.desktopFileName || "").toLowerCase(), c = (w.resourceClass || "").toLowerCase();
+    for (const k of [d, c, d.split(".").pop()]) if (k && k in escolhidas) return escolhidas[k];
     if (d in PADRAO) return PADRAO[d];
     if (c in PADRAO) return PADRAO[c];
     return 1;

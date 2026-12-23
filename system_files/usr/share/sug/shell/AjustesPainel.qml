@@ -1,15 +1,29 @@
 // App de Ajustes do SUG, com as mesmas abas do protótipo:
 // Wallpaper, Aparência, Ícones, Janelas, Barra, SUG e Sobre.
 import QtQuick
-import QtQuick.Controls
 
 Item {
     id: aj
     readonly property var abas: [["wall", "Wallpaper", "img"], ["look", "Aparência", "brush"], ["icons", "Ícones", "grid"], ["wins", "Janelas", "layout"], ["bar", "Barra", "bar"], ["sug", "SUG", "lamp"], ["about", "Sobre", "info"]]
     readonly property var c: Estado.cfg
+    // apps que aparecem na lista de prioridades: os da barra, os do menu e os abertos agora
+    readonly property var appsPrioridade: {
+        const vistos = {}, L = []
+        const add = (a) => { if (a && !vistos[a.id] && a.id !== "sug-ajustes" && a.id !== "sug-windows" && a.id !== "sug-carrossel") { vistos[a.id] = 1; L.push(a) } }
+        Estado.barraFixos.forEach(add)
+        Estado.grade.forEach(add)
+        Estado.janelas.forEach(j => add(Estado.appPorId[j.app] || (j.app || j.classe ? { id: (j.app || j.classe), nome: j.classe || j.titulo, icone: j.app || j.classe } : null)))
+        return L
+    }
+    readonly property var padraoPrioridade: ({ "org.kde.konsole": 2, "discord": 2, "com.discordapp.discord": 2, "org.kde.gwenview": 2, "org.kde.okular": 2,
+        "org.kde.elisa": 3, "spotify": 3, "com.spotify.client": 3, "org.kde.kwrite": 3, "sug-tarefas": 3, "io.missioncenter.missioncenter": 3, "org.kde.kcalc": 3 })
+    function nivel(id) {
+        const k = String(id).toLowerCase(), p = c.prioridades || {}
+        return k in p ? p[k] : (k in padraoPrioridade ? padraoPrioridade[k] : 1)
+    }
     readonly property var appsIcones: [["files", "Arquivos"], ["term", "Terminal"], ["music", "Música"], ["monitor", "Gerenciador de tarefas"], ["settings", "Ajustes"], ["notes", "Notas"], ["walls", "Wallpapers"], ["view", "Imagens"], ["win", "Windows"]]
 
-    Rectangle { anchors.fill: parent; color: Tema.vidro(Tema.solido ? 1 : Math.max(Tema.pa, 0.92)) }
+    Rectangle { anchors.fill: parent; color: Tema.vidro(Tema.solido ? 1 : Estado.desfoqueReal ? Tema.pa : Math.max(Tema.pa, 0.92)) }
 
     // ---------- abas ----------
     Column {
@@ -47,7 +61,6 @@ Item {
         contentHeight: corpo.height + 40
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 6 }
         Column {
             id: corpo
             x: 6; y: 22
@@ -58,6 +71,15 @@ Item {
                 sourceComponent: ({ wall: abaWall, look: abaLook, icons: abaIcons, wins: abaWins, bar: abaBar, sug: abaSug, about: abaAbout })[Estado.ajustesAba] || abaWall
             }
         }
+    }
+
+    // barrinha de rolagem
+    Rectangle {
+        visible: rolo.contentHeight > rolo.height
+        x: parent.width - 8; width: 4; radius: 2
+        y: rolo.contentY / rolo.contentHeight * rolo.height + 4
+        height: Math.max(30, rolo.height / rolo.contentHeight * rolo.height - 8)
+        color: Tema.sel
     }
 
     // ================= abas =================
@@ -277,10 +299,24 @@ Item {
             spacing: 22
             Titulo { texto: "Janelas" }
             Secao {
-                titulo: "Mosaico"
-                Texto { texto: "Win+T organiza as janelas. O principal (pasta, navegador, jogo) fica com o espaço grande; médio e apoio (música, notas, terminal) vão pra uma coluna no canto. Arrastar uma janela em cima de outra troca as duas de lugar." }
-                Texto { texto: "Win+Shift+Seta pra cima deixa a janela atual como principal. Win+Shift+Seta pra baixo deixa como apoio." }
+                titulo: "Prioridade no mosaico"
+                Texto { texto: "Quando você aperta Win+T, o principal fica com o espaço grande, e o médio e o de apoio vão pra uma coluna no canto. Arrastar uma janela em cima de outra troca as duas de lugar. Fora do mosaico fica flutuando, como um jogo ficaria." }
+                Repeater {
+                    model: aj.appsPrioridade
+                    delegate: Row {
+                        required property var modelData
+                        spacing: 12
+                        Image { source: Estado.icone(modelData.id, modelData.icone); width: 30; height: 30; sourceSize: Qt.size(60, 60); anchors.verticalCenter: parent.verticalCenter; asynchronous: true }
+                        Text { width: 170; text: modelData.nome; color: Tema.ink; font.family: Tema.fonte; font.pixelSize: 14; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter }
+                        Seg {
+                            opcoes: [[1, "Principal"], [2, "Médio"], [3, "Apoio"], [0, "Fora"]]
+                            valor: aj.nivel(modelData.id)
+                            onEscolheu: (v) => Estado.mudarPrioridade(modelData.id, v)
+                        }
+                    }
+                }
                 Row { spacing: 8; Botao { texto: "Organizar agora"; destaque: true; implicitHeight: 34; onClicado: Estado.atalhoKwin("SUG Mosaico") } }
+                Texto { texto: "Win+Shift+Seta pra cima deixa a janela atual como principal só desta vez. Win+Shift+Seta pra baixo, como apoio." }
             }
             Secao {
                 titulo: "Encaixar"
@@ -325,17 +361,25 @@ Item {
                     radius: Tema.raio * 0.5
                     color: Qt.rgba(0, 0, 0, Tema.claro ? 0.06 : 0.25)
                     border.width: 1; border.color: Tema.linha
-                    ScrollView {
-                        anchors.fill: parent; anchors.margins: 8
-                        TextArea {
+                    Flickable {
+                        id: rolaAscii
+                        anchors.fill: parent; anchors.margins: 10
+                        contentWidth: ascii.contentWidth; contentHeight: ascii.contentHeight
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        TextEdit {
                             id: ascii
+                            width: Math.max(rolaAscii.width, contentWidth)
                             text: Estado.logoAtual()
-                            placeholderText: "(vazio = o poste do SUG)"
                             color: Tema.ink
+                            selectionColor: Tema.acc
+                            selectedTextColor: Tema.onacc
                             font.family: Tema.mono; font.pixelSize: 13
                             wrapMode: TextEdit.NoWrap
-                            background: null
+                            selectByMouse: true
+                            Text { visible: !ascii.text; text: "(vazio = o poste do SUG)"; color: Tema.mut; font: ascii.font }
                         }
+                        MouseArea { anchors.fill: parent; z: -1; onClicked: ascii.forceActiveFocus() }
                     }
                 }
                 Row {
@@ -423,21 +467,35 @@ Item {
         signal mudou(real v)
         spacing: 14
         Text { width: 110; text: fx.rotulo; color: Tema.ink; font.family: Tema.fonte; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
-        Slider {
+        Item {
             id: sl
-            width: 340
-            from: fx.de; to: fx.ate; stepSize: fx.passo
-            value: fx.valor
-            onMoved: fx.mudou(Math.round(value / fx.passo) * fx.passo)
-            background: Rectangle {
-                x: sl.leftPadding; y: sl.topPadding + sl.availableHeight / 2 - 3
-                width: sl.availableWidth; height: 6; radius: 3; color: Tema.hov
-                Rectangle { width: sl.visualPosition * parent.width; height: parent.height; radius: 3; color: Tema.acc }
+            width: 340; height: 28
+            anchors.verticalCenter: parent.verticalCenter
+            property real value: fx.valor
+            readonly property real pos: (value - fx.de) / (fx.ate - fx.de)
+            Rectangle {
+                y: parent.height / 2 - 3; width: parent.width; height: 6; radius: 3; color: Tema.hov
+                Rectangle { width: sl.pos * parent.width; height: parent.height; radius: 3; color: Tema.acc }
             }
-            handle: Rectangle {
-                x: sl.leftPadding + sl.visualPosition * (sl.availableWidth - width); y: sl.topPadding + sl.availableHeight / 2 - 9
+            Rectangle {
+                x: sl.pos * (sl.width - width); y: parent.height / 2 - 9
                 width: 18; height: 18; radius: 9; color: "white"; border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.25)
+                scale: ms.pressed ? 1.15 : 1
+                Behavior on scale { NumberAnimation { duration: 120 } }
             }
+            MouseArea {
+                id: ms
+                anchors.fill: parent
+                function por(x) {
+                    const k = Math.max(0, Math.min(1, x / width))
+                    sl.value = Math.round((fx.de + k * (fx.ate - fx.de)) / fx.passo) * fx.passo
+                }
+                onPressed: (m) => por(m.x)
+                onPositionChanged: (m) => { if (pressed) por(m.x) }
+                onReleased: fx.mudou(sl.value)
+                onWheel: (w) => { sl.value = Math.max(fx.de, Math.min(fx.ate, sl.value + (w.angleDelta.y > 0 ? fx.passo : -fx.passo))); fx.mudou(sl.value) }
+            }
+            Connections { target: fx; function onValorChanged() { if (!ms.pressed) sl.value = fx.valor } }
         }
         Text { width: 70; text: Math.round(sl.value * fx.mult) + fx.sufixo; color: Tema.mut; font.family: Tema.mono; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
     }

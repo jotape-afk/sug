@@ -15,7 +15,7 @@ Item {
         ["Ajustes do SUG", "brush", () => { Estado.ajustesAba = "look"; Estado.ajustesAberto = true }],
         ["Configurações do KDE", "info", () => Estado.rodar(["systemsettings"])]
     ]
-    Vidro { anchors.fill: parent; raio: Tema.raio * 0.8; gx: m.x; gy: m.y; tw: m.tw; th: m.th; opacidade: Math.min(1, Tema.pa + 0.14) }
+    Vidro { sempreImitar: true; anchors.fill: parent; raio: Tema.raio * 0.8; gx: m.x; gy: m.y; tw: m.tw; th: m.th; opacidade: Math.min(1, Tema.pa + 0.14) }
     Column {
         id: col
         x: 6; y: 6

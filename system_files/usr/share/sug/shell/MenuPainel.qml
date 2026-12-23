@@ -1,6 +1,5 @@
 // Menu iniciar do protótipo: busca, Aplicativos, Recentes e o rodapé com você, Ajustes, Windows, Bloquear e Energia.
 import QtQuick
-import QtQuick.Controls
 
 FocusScope {
     id: m
@@ -100,7 +99,6 @@ FocusScope {
             contentHeight: m.resultados.length ? lista.height : inicio.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 6 }
 
             Column {
                 id: inicio

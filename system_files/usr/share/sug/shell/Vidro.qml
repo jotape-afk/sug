@@ -12,7 +12,10 @@ Item {
     property real th: 1080
     property real opacidade: Tema.pa
     property bool borda: true
+    property bool sempreImitar: false     // ex.: menu da área de trabalho, que fica na mesma camada do wallpaper
 
+    // com desfoque de verdade o KWin desfoca o que está atrás; sem ele, o vidro desfoca o wallpaper
+    readonly property bool imitar: !Estado.desfoqueReal || sempreImitar
     Item {
         id: fonte
         anchors.fill: parent
@@ -22,7 +25,7 @@ Item {
         Image {
             x: -v.gx; y: -v.gy
             width: v.tw; height: v.th
-            source: Estado.wallUrl
+            source: v.imitar ? Estado.wallUrl : ""
             fillMode: Image.PreserveAspectCrop
             sourceSize: Qt.size(Math.max(1, Math.round(v.tw / 4)), Math.max(1, Math.round(v.th / 4)))
             asynchronous: true
@@ -32,6 +35,7 @@ Item {
     Rectangle { id: forma; anchors.fill: parent; radius: v.raio; visible: false; layer.enabled: true }
     MultiEffect {
         anchors.fill: parent
+        visible: v.imitar
         source: fonte
         blurEnabled: Tema.desfoque > 0
         blur: 1.0

@@ -185,6 +185,7 @@ Item {
         return L
     }
     function clicarGrupo(g) {
+        if (g.app && g.app.id === "sug-ajustes") { Estado.ajustesAberto = !Estado.ajustesAberto; return }
         if (!g.janelas.length) { Estado.abrirApp(g.app); return }
         if (g.janelas.length === 1) { Estado.janela("ativar", g.janelas[0].id); return }
         const i = g.janelas.findIndex(j => j.ativa && !j.min)

@@ -26,8 +26,18 @@ test -f /usr/lib64/qt6/qml/org/sug/ui/qmldir
 
 ### 2c. Interface própria do SUG (0.5): Quickshell desenha barra, menu, carrossel e widgets;
 # as janelas continuam com o KWin. python3-gobject é pra ponte com o sistema.
-dnf5 install -y quickshell python3-gobject kvantum
+# Quickshell 0.3+ (desfoque de verdade) vem do COPR oficial indicado pelo projeto; se não der, fica o do Fedora.
+if dnf5 -y copr enable errornointernet/quickshell && dnf5 install -y --allowerasing quickshell; then
+    echo "Quickshell do COPR"
+else
+    dnf5 install -y quickshell
+fi
+dnf5 -y copr disable errornointernet/quickshell || true
+dnf5 install -y python3-gobject kvantum wl-clipboard
 command -v quickshell || command -v qs
+rpm -q quickshell
+# versão sem a linha do desfoque de verdade, pra Quickshell antigo
+sed '/BackgroundEffect/d' /usr/share/sug/shell/shell.qml > /usr/share/sug/shell/shell-sem-desfoque.qml
 fc-cache -f /usr/share/fonts/sug
 systemctl --global enable sug-shell.service
 

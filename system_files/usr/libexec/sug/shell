@@ -4,4 +4,13 @@ dir=/usr/share/sug/shell
 [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/sug/shell/shell.qml" ] && dir="${XDG_CONFIG_HOME:-$HOME/.config}/sug/shell"
 qs=$(command -v quickshell || command -v qs) || { echo "quickshell não encontrado" >&2; exit 1; }
 export QT_QUICK_CONTROLS_STYLE=Basic
-exec "$qs" -p "$dir/shell.qml"
+# Quickshell 0.3 ou mais novo tem o desfoque de verdade (BackgroundEffect); nos antigos, o vidro imita com o wallpaper
+v=$("$qs" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -1)
+maior=${v%%.*}; menor=${v#*.}
+entrada="$dir/shell.qml"
+if [ -n "$v" ] && { [ "${maior:-0}" -gt 0 ] || [ "${menor:-0}" -ge 3 ]; }; then
+    export SUG_DESFOQUE_REAL=1
+elif [ -f "$dir/shell-sem-desfoque.qml" ]; then
+    entrada="$dir/shell-sem-desfoque.qml"
+fi
+exec "$qs" -p "$entrada"

@@ -4,7 +4,7 @@
 #  - lê o uso de CPU, placa de vídeo, memória e temperatura
 #  - executa ações nas janelas pelo KWin (ativar, minimizar, fechar)
 # Saída: uma linha JSON por evento. Entrada: comandos simples, um por linha.
-import glob, json, os, sys, tempfile
+import glob, json, os, subprocess, sys, tempfile
 from gi.repository import Gio, GLib
 
 def sai(obj):
@@ -15,7 +15,7 @@ def sai(obj):
 
 XML = """<node><interface name="org.sug.Shell">
 <method name="janelas"><arg type="s" name="lista" direction="in"/></method>
-<method name="menu"/><method name="carrossel"/><method name="ajustes"/><method name="proximo"/><method name="anterior"/>
+<method name="menu"/><method name="carrossel"/><method name="ajustes"/><method name="area"/><method name="proximo"/><method name="anterior"/>
 <method name="abrir"><arg type="s" name="oque" direction="in"/></method>
 </interface></node>"""
 
@@ -120,8 +120,34 @@ def uso():
         sai({"tipo": "erro", "msg": "uso: %s" % e})
     return True
 
+# ---------- área de transferência: avisa cada texto copiado ----------
+import base64, shutil
+def vigia_area():
+    if not shutil.which("wl-paste"):
+        return False
+    try:
+        p = subprocess.Popen(["wl-paste", "--type", "text", "--watch", "sh", "-c", "base64 -w0; echo"],
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError:
+        return False
+    def le(fonte, cond):
+        linha = p.stdout.readline()
+        if not linha:
+            GLib.timeout_add(3000, vigia_area)   # caiu: tenta de novo
+            return False
+        try:
+            t = base64.b64decode(linha.strip()).decode("utf-8", "replace")
+            if t.strip():
+                sai({"tipo": "copiado", "texto": t[:20000]})
+        except Exception:
+            pass
+        return True
+    GLib.io_add_watch(p.stdout.fileno(), GLib.IO_IN | GLib.IO_HUP, le)
+    return False
+
 uso()
 GLib.timeout_add(1500, uso)
+GLib.timeout_add(500, vigia_area)
 GLib.timeout_add(300, lambda: (acao("listar", ""), False)[1])
 loop = GLib.MainLoop()
 loop.run()

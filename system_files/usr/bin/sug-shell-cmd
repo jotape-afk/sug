@@ -7,4 +7,5 @@ case "$1" in
     proximo) exec sug-carrossel proximo ;;
     anterior) exec sug-carrossel anterior ;;
     ajustes) exec systemsettings ;;
+    area) exit 0 ;;
 esac

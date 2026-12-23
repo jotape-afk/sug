@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Área de transferência
+Comment=O que você copiou, pra colar de novo
+Icon=edit-paste
+Exec=sug-shell-cmd area
+NoDisplay=true
+X-KDE-Shortcuts=Meta+V

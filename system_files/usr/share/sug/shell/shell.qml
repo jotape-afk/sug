@@ -107,7 +107,8 @@ ShellRoot {
                 WlrLayershell.namespace: "sug-widget"
                 implicitWidth: 340; implicitHeight: 186
                 color: "transparent"
-                WidgetMusica { anchors.fill: parent; gx: tela.largura - 340 - jMusica.margins.right; gy: jMusica.margins.top; tw: tela.largura; th: tela.altura }
+                BackgroundEffect.blurRegion: Region { item: wMusica; radius: Tema.raio }
+                WidgetMusica { id: wMusica; anchors.fill: parent; gx: tela.largura - 340 - jMusica.margins.right; gy: jMusica.margins.top; tw: tela.largura; th: tela.altura }
             }
 
             PanelWindow {
@@ -121,7 +122,8 @@ ShellRoot {
                 WlrLayershell.namespace: "sug-widget"
                 implicitWidth: 280; implicitHeight: 150
                 color: "transparent"
-                WidgetUso { anchors.fill: parent; gx: tela.largura - 280 - jUso.margins.right; gy: jUso.margins.top; tw: tela.largura; th: tela.altura }
+                BackgroundEffect.blurRegion: Region { item: wUso; radius: Tema.raio }
+                WidgetUso { id: wUso; anchors.fill: parent; gx: tela.largura - 280 - jUso.margins.right; gy: jUso.margins.top; tw: tela.largura; th: tela.altura }
             }
 
             // ---------- barra ----------
@@ -136,7 +138,9 @@ ShellRoot {
                 WlrLayershell.namespace: "sug-barra"
                 implicitHeight: Tema.barh
                 color: "transparent"
+                BackgroundEffect.blurRegion: Region { item: conteudoBarra; radius: conteudoBarra.raioBarra }
                 BarraConteudo {
+                    id: conteudoBarra
                     anchors.fill: parent
                     telaW: tela.largura; telaH: tela.altura
                     gx: jBarra.folga; gy: tela.altura - jBarra.folga - Tema.barh
@@ -158,6 +162,7 @@ ShellRoot {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
         color: "transparent"
         MouseArea { anchors.fill: parent; onClicked: Estado.menuAberto = false }
+        BackgroundEffect.blurRegion: Region { item: painel; radius: Tema.raio * 1.1 }
         MenuPainel {
             id: painel
             width: Math.min(560, jMenu.width - 20)
@@ -206,6 +211,32 @@ ShellRoot {
         CarrosselVista { id: vista; anchors.fill: parent; aberto: Estado.carrosselAberto }
     }
 
+    // ---------- área de transferência (Win+V) ----------
+    PanelWindow {
+        id: jArea
+        screen: raiz.principal
+        visible: Estado.areaAberta
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "sug-area"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        color: "transparent"
+        MouseArea { anchors.fill: parent; onClicked: Estado.areaAberta = false }
+        BackgroundEffect.blurRegion: Region { item: painelArea; radius: Tema.raio * 1.1 }
+        AreaPainel {
+            id: painelArea
+            width: Math.min(380, jArea.width - 20)
+            height: Math.min(520, jArea.height - Tema.barh - 34)
+            x: jArea.width - width - 10
+            y: jArea.height - Tema.barh - 20 - height
+            gx: x; gy: y; tw: jArea.width; th: jArea.height
+            focus: true
+            Keys.onEscapePressed: Estado.areaAberta = false
+            MouseArea { anchors.fill: parent; z: -1 }
+        }
+    }
+
     // ---------- Ajustes do SUG (janela normal, com a borda de vidro do KWin) ----------
     FloatingWindow {
         id: jAjustes
@@ -215,7 +246,8 @@ ShellRoot {
         implicitHeight: 640
         color: "transparent"
         onVisibleChanged: if (!visible && Estado.ajustesAberto) Estado.ajustesAberto = false
-        AjustesPainel { anchors.fill: parent }
+        BackgroundEffect.blurRegion: Region { item: painelAjustes }
+        AjustesPainel { id: painelAjustes; anchors.fill: parent }
     }
 
     // ---------- notificações ----------

@@ -33,6 +33,11 @@ for base in pastas:
         if "KDE" in esconde.split(";"): continue
         nome = campo(s, "Name")
         if not nome: continue
+        # as Configurações do KDE ficam pra coisas avançadas; o dia a dia é no Ajustes do SUG
+        if ident[:-8] in ("systemsettings", "org.kde.systemsettings"):
+            nome = "Configurações avançadas (KDE)"
+        if ident[:-8] in ("org.kde.kinfocenter", "org.kde.plasma-welcome", "org.kde.plasma.emojier", "org.kde.discover.urlhandler"):
+            continue
         apps.append({"id": ident[:-8], "nome": nome, "icone": s.get("Icon", "application-x-executable"), "arquivo": arq,
                      "extra": " ".join([campo(s, "GenericName"), campo(s, "Keywords").replace(";", " "), s.get("Categories", "").replace(";", " ")])})
 apps.sort(key=lambda a: a["nome"].lower())
