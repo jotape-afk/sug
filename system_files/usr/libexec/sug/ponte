@@ -15,7 +15,7 @@ def sai(obj):
 
 XML = """<node><interface name="org.sug.Shell">
 <method name="janelas"><arg type="s" name="lista" direction="in"/></method>
-<method name="menu"/><method name="carrossel"/><method name="proximo"/><method name="anterior"/>
+<method name="menu"/><method name="carrossel"/><method name="ajustes"/><method name="proximo"/><method name="anterior"/>
 <method name="abrir"><arg type="s" name="oque" direction="in"/></method>
 </interface></node>"""
 

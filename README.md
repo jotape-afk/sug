@@ -23,6 +23,15 @@ A partir da 0.5 o SUG tem uma **sessão própria**, chamada **SUG**, na tela de 
 - Se a interface do SUG travar várias vezes seguidas, a do KDE sobe sozinha no lugar. `sug interface` reinicia a do SUG.
 - Os arquivos da interface ficam em `/usr/share/sug/shell`. Pra mexer, copie a pasta pra `~/.config/sug/shell`.
 
+## Novidades da 0.6
+
+- **Janelas de vidro**: borda de janela própria (barra de título de vidro com desfoque de verdade, botões do protótipo), que muda de cor junto com o wallpaper.
+- **Programas do KDE com vidro** (Dolphin, Configurações, Konsole...) pelo tema Kvantum "SUG". Dá pra desligar em Ajustes > Aparência.
+- **Estilos** Vidro, Anos 2000 e Sólido, tema claro/escuro, cor de destaque, opacidade, desfoque, cantos e velocidade das animações.
+- **Pacotes de ícones** do protótipo (Vidro, Plano, Contorno, Anos 2000, Cor do tema) e ícones seus.
+- **App Ajustes do SUG** (Win+I), com as abas do protótipo: Wallpaper, Aparência, Ícones, Janelas, Barra, SUG e Sobre.
+- Fonte do protótipo (M PLUS 1) em todo o sistema.
+
 ## O que já vem nesta versão
 
 | Parte | Como funciona |

@@ -19,6 +19,13 @@ ShellRoot {
         if (p) { Tema.aplicar(p); acento.restart() }
         else paletaLoader.pedir(Estado.wallImagem)
     }
+    // bordas das janelas e programas do KDE acompanham as cores e o estilo
+    Connections {
+        target: Tema
+        function onAccChanged() { Estado.atualizarJanelas() }
+        function onPnlChanged() { Estado.atualizarJanelas() }
+    }
+    Connections { target: Estado; function onCfgChanged() { Estado.atualizarJanelas(); acento.restart() } }
     QtObject {
         id: paletaLoader
         property string pedido: ""
@@ -79,7 +86,7 @@ ShellRoot {
             // ---------- widgets ----------
             PanelWindow {
                 screen: tela.modelData
-                visible: tela.ehPrincipal
+                visible: tela.ehPrincipal && !!Estado.cfg.widgets.relogio
                 anchors { top: true; right: true }
                 margins { top: Math.round(0.05 * (tela.altura - Tema.barh - 20 - 132 - 16) + 8); right: Math.round(0.03 * (tela.largura - 300 - 16) + 8) }
                 exclusionMode: ExclusionMode.Ignore
@@ -92,7 +99,7 @@ ShellRoot {
             PanelWindow {
                 id: jMusica
                 screen: tela.modelData
-                visible: tela.ehPrincipal
+                visible: tela.ehPrincipal && !!Estado.cfg.widgets.musica
                 anchors { top: true; right: true }
                 margins { top: Math.round(0.36 * (tela.altura - Tema.barh - 20 - 186 - 16) + 8); right: Math.round(0.03 * (tela.largura - 340 - 16) + 8) }
                 exclusionMode: ExclusionMode.Ignore
@@ -103,13 +110,28 @@ ShellRoot {
                 WidgetMusica { anchors.fill: parent; gx: tela.largura - 340 - jMusica.margins.right; gy: jMusica.margins.top; tw: tela.largura; th: tela.altura }
             }
 
+            PanelWindow {
+                id: jUso
+                screen: tela.modelData
+                visible: tela.ehPrincipal && !!Estado.cfg.widgets.uso
+                anchors { top: true; right: true }
+                margins { top: Math.round(0.68 * (tela.altura - Tema.barh - 20 - 150 - 16) + 8); right: Math.round(0.03 * (tela.largura - 280 - 16) + 8) }
+                exclusionMode: ExclusionMode.Ignore
+                WlrLayershell.layer: WlrLayer.Bottom
+                WlrLayershell.namespace: "sug-widget"
+                implicitWidth: 280; implicitHeight: 150
+                color: "transparent"
+                WidgetUso { anchors.fill: parent; gx: tela.largura - 280 - jUso.margins.right; gy: jUso.margins.top; tw: tela.largura; th: tela.altura }
+            }
+
             // ---------- barra ----------
             PanelWindow {
                 id: jBarra
                 screen: tela.modelData
                 anchors { bottom: true; left: true; right: true }
-                margins { left: 10; right: 10; bottom: 10 }
-                exclusiveZone: Tema.barh + 10
+                readonly property int folga: Estado.cfg.barra === "colada" ? 0 : 10
+                margins { left: jBarra.folga; right: jBarra.folga; bottom: jBarra.folga }
+                exclusiveZone: Tema.barh + jBarra.folga
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "sug-barra"
                 implicitHeight: Tema.barh
@@ -117,7 +139,7 @@ ShellRoot {
                 BarraConteudo {
                     anchors.fill: parent
                     telaW: tela.largura; telaH: tela.altura
-                    gx: 10; gy: tela.altura - 10 - Tema.barh
+                    gx: jBarra.folga; gy: tela.altura - jBarra.folga - Tema.barh
                     janela: jBarra
                 }
             }
@@ -182,6 +204,18 @@ ShellRoot {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
         color: "transparent"
         CarrosselVista { id: vista; anchors.fill: parent; aberto: Estado.carrosselAberto }
+    }
+
+    // ---------- Ajustes do SUG (janela normal, com a borda de vidro do KWin) ----------
+    FloatingWindow {
+        id: jAjustes
+        visible: Estado.ajustesAberto
+        title: "Ajustes do SUG"
+        implicitWidth: 900
+        implicitHeight: 640
+        color: "transparent"
+        onVisibleChanged: if (!visible && Estado.ajustesAberto) Estado.ajustesAberto = false
+        AjustesPainel { anchors.fill: parent }
     }
 
     // ---------- notificações ----------

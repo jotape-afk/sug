@@ -6,4 +6,5 @@ case "$1" in
     carrossel) exec sug-carrossel ;;
     proximo) exec sug-carrossel proximo ;;
     anterior) exec sug-carrossel anterior ;;
+    ajustes) exec systemsettings ;;
 esac

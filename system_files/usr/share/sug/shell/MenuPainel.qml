@@ -11,7 +11,8 @@ FocusScope {
     signal fechar()
 
     readonly property var ajustes: [
-        ["Trocar wallpaper", "carrossel"], ["Transição: círculo", "t:circulo"], ["Transição: onda", "t:onda"], ["Transição: deslizar", "t:deslizar"],
+        ["Ajustes do SUG", "a:wall"], ["Aparência e estilo", "a:look"], ["Estilo dos ícones do SUG", "a:icons"], ["Barra", "a:bar"],
+        ["Símbolo e logo do terminal", "a:sug"], ["Trocar wallpaper", "carrossel"], ["Transição: círculo", "t:circulo"], ["Transição: onda", "t:onda"], ["Transição: deslizar", "t:deslizar"],
         ["Transição: esmaecer", "t:esmaecer"], ["Transição: aleatória", "t:aleatoria"],
         ["Estilo dos ícones", "systemsettings kcm_icons"], ["Prioridade no mosaico", "sug mosaico"], ["Cor de destaque", "systemsettings kcm_colors"],
         ["Atalhos do teclado", "systemsettings kcm_keys"], ["Monitores e resolução", "systemsettings kcm_kscreen"], ["Som", "systemsettings kcm_pulseaudio"],
@@ -33,7 +34,7 @@ FocusScope {
             const p = n.startsWith(q) ? 0 : n.split(/\s+/).some(w => w.startsWith(q)) ? 1 : (n.includes(q) || limpa(a.extra).includes(q)) ? 2 : -1
             if (p >= 0) r.push({ p: p, nome: a.nome, icone: Estado.icone(a.id, a.icone), sub: "Aplicativo", f: () => Estado.abrirApp(a) })
         })
-        ajustes.forEach(s => { if (limpa(s[0]).includes(q)) r.push({ p: 3, nome: s[0], icone: Qt.resolvedUrl("icones/settings.svg"), sub: "Ajustes", f: () => m.ajuste(s[1]) }) })
+        ajustes.forEach(s => { if (limpa(s[0]).includes(q)) r.push({ p: 3, nome: s[0], icone: Tema.iconeSug("settings"), sub: "Ajustes", f: () => m.ajuste(s[1]) }) })
         Estado.recentes.forEach(x => { if (limpa(x.nome).includes(q)) r.push({ p: 4, nome: x.nome, icone: "image://icon/" + x.icone, sub: x.sub, f: () => Estado.rodar(["xdg-open", x.url]) }) })
         r.sort((a, b) => a.p - b.p)
         r.length = Math.min(r.length, 14)
@@ -45,6 +46,7 @@ FocusScope {
     function ajuste(c) {
         if (c === "carrossel") { Estado.carrosselAberto = true; return }
         if (c.startsWith("t:")) { Estado.mudarTransicao(c.slice(2)); return }
+        if (c.startsWith("a:")) { Estado.ajustesAba = c.slice(2); Estado.ajustesAberto = true; return }
         Estado.sh(c)
     }
     function rodar(f) { m.fechar(); f() }
@@ -187,7 +189,7 @@ FocusScope {
             Row {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                Botao { glifo: "brush"; onClicado: m.rodar(() => Estado.rodar(["systemsettings"])) }
+                Botao { glifo: "brush"; onClicado: m.rodar(() => { Estado.ajustesAba = "wall"; Estado.ajustesAberto = true }) }
                 Botao { glifo: "win"; onClicado: m.rodar(() => Estado.rodar(["sug-windows"])) }
                 Botao { glifo: "lock"; onClicado: m.rodar(() => Estado.rodar(["loginctl", "lock-session"])) }
                 Botao { glifo: "power"; onClicado: m.rodar(() => Estado.sh("gdbus call --session --dest org.kde.LogoutPrompt --object-path /LogoutPrompt --method org.kde.LogoutPrompt.promptAll || gdbus call --session --dest org.kde.ksmserver --object-path /KSMServer --method org.kde.KSMServerInterface.logout 1 0 0")) }

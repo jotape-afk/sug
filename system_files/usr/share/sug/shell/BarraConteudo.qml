@@ -12,16 +12,36 @@ Item {
     property var janela: null        // a janela da barra (pros menus da bandeja)
     property alias bandeja: areaBandeja
 
-    Vidro { anchors.fill: parent; raio: Tema.raio * 1.15; gx: barra.gx; gy: barra.gy; tw: barra.telaW; th: barra.telaH }
+    readonly property bool colada: Estado.cfg.barra === "colada"
+    readonly property real raioBarra: colada ? 0 : Tema.raio * 1.15
+    Vidro { visible: !Tema.y2k; anchors.fill: parent; raio: barra.raioBarra; gx: barra.gx; gy: barra.gy; tw: barra.telaW; th: barra.telaH }
+    // Anos 2000: barra de plástico brilhante da cor do tema
+    Rectangle {
+        visible: Tema.y2k
+        anchors.fill: parent
+        radius: barra.raioBarra
+        color: Qt.darker(Tema.acc, 1.2)
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, 0.45)
+        Rectangle {
+            anchors.fill: parent; anchors.margins: 1; radius: Math.max(0, parent.radius - 1)
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.5) }
+                GradientStop { position: 0.48; color: Qt.rgba(1, 1, 1, 0.1) }
+                GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.12) }
+                GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0.06) }
+            }
+        }
+    }
 
     // ---------- esquerda: medidores ----------
     Row {
         id: medidores
-        anchors.left: parent.left
+        anchors.left: Estado.cfg.alinhar === "esquerda" ? apps.right : parent.left
         anchors.leftMargin: 16
         anchors.verticalCenter: parent.verticalCenter
         spacing: 16
-        visible: barra.width > 860
+        visible: Estado.cfg.medidores && barra.width > 860
         readonly property var u: Estado.uso
         Repeater {
             model: [
@@ -33,8 +53,8 @@ Item {
             delegate: Row {
                 visible: modelData[1] !== ""
                 spacing: 5
-                Text { visible: modelData[0] !== ""; text: modelData[0]; color: Tema.mut; font.family: Tema.mono; font.pixelSize: 13; font.weight: Font.Medium }
-                Text { text: modelData[1]; color: Tema.ink; font.family: Tema.mono; font.pixelSize: 13; font.weight: Font.Medium; horizontalAlignment: Text.AlignRight; width: Math.max(implicitWidth, 13 * 2.3 * 0.6) }
+                Text { visible: modelData[0] !== ""; text: modelData[0]; color: Tema.mutBarra; opacity: Tema.y2k ? 0.75 : 1; font.family: Tema.mono; font.pixelSize: 13; font.weight: Font.Medium }
+                Text { text: modelData[1]; color: Tema.inkBarra; font.family: Tema.mono; font.pixelSize: 13; font.weight: Font.Medium; horizontalAlignment: Text.AlignRight; width: Math.max(implicitWidth, 13 * 2.3 * 0.6) }
             }
         }
         MouseArea { width: 1; height: 1 }
@@ -47,7 +67,8 @@ Item {
     // ---------- meio: menu, apps, wallpapers, mosaico ----------
     Row {
         id: apps
-        anchors.centerIn: parent
+        anchors.verticalCenter: parent.verticalCenter
+        x: Estado.cfg.alinhar === "esquerda" ? 6 : Math.round((parent.width - width) / 2)
         spacing: 2
 
         BotaoApp {
@@ -69,7 +90,7 @@ Item {
                 onFechar: modelData.janelas.forEach(j => Estado.janela("fechar", j.id))
             }
         }
-        Rectangle { width: 1; height: 24; color: Qt.rgba(1, 1, 1, 0.18); anchors.verticalCenter: parent.verticalCenter; anchors.margins: 5 }
+        Rectangle { width: 1; height: 24; color: Tema.claro && !Tema.y2k ? Qt.rgba(0, 0, 0, 0.18) : Qt.rgba(1, 1, 1, 0.18); anchors.verticalCenter: parent.verticalCenter; anchors.margins: 5 }
         Item { width: 5; height: 1 }
         BotaoApp {
             glifo: "img"
@@ -96,6 +117,7 @@ Item {
         Tocando { anchors.verticalCenter: parent.verticalCenter }
 
         Botao {
+            naBarra: true
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: lw.implicitWidth + 18
             onClicado: Estado.rodar(["sug-windows"])
@@ -103,14 +125,15 @@ Item {
                 id: lw
                 anchors.centerIn: parent
                 spacing: 8
-                Image { source: Qt.resolvedUrl("icones/win.svg"); width: 24; height: 24; sourceSize: Qt.size(48, 48); anchors.verticalCenter: parent.verticalCenter }
-                Text { text: "Windows"; color: Tema.ink; font.family: Tema.fonte; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+                Image { source: Tema.iconeSug("win"); width: 24; height: 24; sourceSize: Qt.size(48, 48); anchors.verticalCenter: parent.verticalCenter }
+                Text { text: "Windows"; color: Tema.inkBarra; font.family: Tema.fonte; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
             }
         }
 
         Icones { janela: barra.janela; anchors.verticalCenter: parent.verticalCenter }
 
         Botao {
+            naBarra: true
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: rw.implicitWidth + 18
             onClicado: Estado.rodar(["systemsettings", "kcm_networkmanagement"])
@@ -118,7 +141,7 @@ Item {
                 id: rw
                 anchors.centerIn: parent
                 spacing: 8
-                Glifo { nome: "wifi"; anchors.verticalCenter: parent.verticalCenter }
+                Glifo { nome: "wifi"; cor: Tema.inkBarra; anchors.verticalCenter: parent.verticalCenter }
                 Volume { anchors.verticalCenter: parent.verticalCenter }
             }
         }

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Ajustes do SUG
+GenericName=Aparência do sistema
+Comment=Wallpaper, estilo, cores, ícones, barra e o símbolo do SUG
+Icon=preferences-desktop-theme
+Exec=sug-shell-cmd ajustes
+Categories=Settings;DesktopSettings;
+Keywords=ajustes;aparência;tema;estilo;vidro;ícones;barra;wallpaper;
+X-KDE-Shortcuts=Meta+I

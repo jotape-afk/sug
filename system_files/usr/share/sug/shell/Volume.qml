@@ -8,7 +8,7 @@ Item {
     readonly property var saida: Pipewire.defaultAudioSink
     readonly property bool mudo: !!saida && !!saida.audio && (saida.audio.muted || saida.audio.volume === 0)
     PwObjectTracker { objects: v.saida ? [v.saida] : [] }
-    Glifo { anchors.fill: parent; nome: v.mudo ? "mute" : "vol" }
+    Glifo { anchors.fill: parent; nome: v.mudo ? "mute" : "vol"; cor: Tema.inkBarra }
     MouseArea {
         anchors.fill: parent
         anchors.margins: -10

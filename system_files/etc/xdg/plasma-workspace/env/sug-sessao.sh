@@ -1,4 +1,9 @@
 # Roda no login (antes do KWin). Marca se é a sessão SUG ou a do KDE e acerta a tecla Windows sozinha.
+# programas do KDE usam o tema de vidro do SUG (o da interface é gerado por cima, com as cores do wallpaper)
+if [ ! -e "${XDG_CONFIG_HOME:-$HOME/.config}/Kvantum/kvantum.kvconfig" ]; then
+    mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/Kvantum"
+    printf '[General]\ntheme=SUG\n' > "${XDG_CONFIG_HOME:-$HOME/.config}/Kvantum/kvantum.kvconfig"
+fi
 if [ "${SUG_SESSAO:-}" = 1 ]; then
     touch "${XDG_RUNTIME_DIR}/sug-sessao"
     kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.sug.Shell,/Shell,org.sug.Shell,menu"

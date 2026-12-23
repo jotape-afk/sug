@@ -12,7 +12,8 @@ Item {
         ["Próximo wallpaper", "fwd", () => Estado.passo(1, (m.x + 20) / m.tw, (m.y + 20) / m.th)],
         ["Mosaico", "tile", () => Estado.atalhoKwin("SUG Mosaico")],
         ["Abrir o terminal", "list", () => Estado.rodar(["konsole"])],
-        ["Configurações", "brush", () => Estado.rodar(["systemsettings"])]
+        ["Ajustes do SUG", "brush", () => { Estado.ajustesAba = "look"; Estado.ajustesAberto = true }],
+        ["Configurações do KDE", "info", () => Estado.rodar(["systemsettings"])]
     ]
     Vidro { anchors.fill: parent; raio: Tema.raio * 0.8; gx: m.x; gy: m.y; tw: m.tw; th: m.th; opacidade: Math.min(1, Tema.pa + 0.14) }
     Column {

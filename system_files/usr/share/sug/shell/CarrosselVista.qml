@@ -2,7 +2,6 @@
 // tudo andando com suavização. Enter ou clique aplica, e a foto cresce até virar o wallpaper.
 import QtQuick
 import QtQuick.Effects
-import Quickshell.Io
 
 Item {
     id: w
@@ -31,7 +30,7 @@ Item {
     function e3(t) { return 1 - Math.pow(1 - t, 3) }
     function fechar() { if (!saindo) saindo = Date.now(); Estado.carrosselAberto = false }
     function aplicar(i) {
-        if (i === n) { escolher.running = true; fechar(); return }
+        if (i === n) { Estado.adicionarFotos(); fechar(); return }
         const c = cartoes.itemAt(i), s = c.scale
         const r = Qt.rect(c.x + c.width * (1 - s) / 2, c.y + c.height * (1 - s) / 2, c.width * s, c.height * s)
         escolhido = i
@@ -126,7 +125,7 @@ Item {
                 Column {
                     anchors.centerIn: parent
                     spacing: 10
-                    Glifo { nome: "plus"; width: 38; height: 38; anchors.horizontalCenter: parent.horizontalCenter }
+                    Glifo { nome: "plus"; cor: "white"; width: 38; height: 38; anchors.horizontalCenter: parent.horizontalCenter }
                     Text { text: "Adicionar foto"; color: "white"; font.family: Tema.fonte; font.pixelSize: 15; anchors.horizontalCenter: parent.horizontalCenter }
                 }
             }
@@ -199,16 +198,4 @@ Item {
         e.accepted = true
     }
 
-    // "Adicionar foto": abre o seletor de arquivos do KDE e copia as fotos pro carrossel
-    Process {
-        id: escolher
-        command: ["sh", "-c", 'f=$(kdialog --title "Fotos pro carrossel" --getopenfilename "$HOME" "image/jpeg image/png image/webp image/avif" --multiple --separate-output) && [ -n "$f" ] && printf "%s\\n" "$f" | while IFS= read -r a; do sug-carrossel adicionar "$a"; done']
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const L = this.text.trim().split("\n").filter(x => x)
-                Estado.recarregarWalls()
-                if (L.length) Estado.aplicarWall(L[L.length - 1], undefined, 0.5, 0.5)
-            }
-        }
-    }
 }

@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell.Services.Mpris
 
 Botao {
+    naBarra: true
     id: t
     readonly property var player: {
         const L = Mpris.players.values
@@ -17,10 +18,10 @@ Botao {
         anchors.verticalCenter: parent.verticalCenter
         x: 9
         spacing: 8
-        Glifo { nome: t.player && t.player.isPlaying ? "pause" : "play"; anchors.verticalCenter: parent.verticalCenter }
+        Glifo { cor: Tema.inkBarra; nome: t.player && t.player.isPlaying ? "pause" : "play"; anchors.verticalCenter: parent.verticalCenter }
         Text {
             text: t.player ? t.player.trackTitle : ""
-            color: Tema.ink; font.family: Tema.fonte; font.pixelSize: 13
+            color: Tema.inkBarra; font.family: Tema.fonte; font.pixelSize: 13
             width: Math.min(implicitWidth, 190 - 18 - 26)
             elide: Text.ElideRight
             anchors.verticalCenter: parent.verticalCenter

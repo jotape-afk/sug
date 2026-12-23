@@ -22,6 +22,29 @@ Singleton {
     // ---- o que está aberto ----
     property bool menuAberto: false
     property bool carrosselAberto: false
+    property bool ajustesAberto: false
+    property string ajustesAba: "wall"
+
+    // ---- ajustes (os mesmos do protótipo) ----
+    readonly property var padrao: ({
+        estilo: "vidro", tema: "escuro", acc: "", pa: 0.66, desfoque: 24, raio: 14, velocidade: 1,
+        icones: "vidro", meusIcones: ({}), simbolo: "",
+        barra: "flutuante", alinhar: "centro", altura: 52, medidores: true,
+        widgets: ({ relogio: true, musica: true, uso: false }),
+        trocarSozinho: 0, vidroNosProgramas: true
+    })
+    property var cfg: padrao
+    function ajustar(o) {
+        const n = Object.assign({}, cfg, o)
+        cfg = n
+        salvar()
+    }
+    // os 3 estilos mexem em várias coisas de uma vez, como no protótipo
+    function mudarEstilo(k) {
+        if (k === "anos2000") ajustar({ estilo: k, barra: "colada", alinhar: "esquerda", raio: 10, tema: "claro", pa: 0.86, icones: "aqua", altura: 56 })
+        else if (k === "solido") ajustar({ estilo: k })
+        else ajustar({ estilo: k, barra: "flutuante", alinhar: "centro", raio: 14, tema: "escuro", pa: 0.66, icones: "vidro", altura: 52 })
+    }
 
     // ---- janelas (vindas do KWin) ----
     property var janelas: []
@@ -56,13 +79,15 @@ Singleton {
     })
     function icone(id, nomeIcone) {
         const k = iconesSug[id]
-        if (k) return Qt.resolvedUrl("icones/" + k + ".svg")
+        if (k) return Tema.iconeSug(k)
         return "image://icon/" + (nomeIcone || id || "application-x-executable")
     }
 
     // ---- caminhos ----
     readonly property string casa: Quickshell.env("HOME") || "/tmp"
     readonly property string usuario: Quickshell.env("USER") || "você"
+    property string versao: "0.6"
+    FileView { id: arqVersao; path: "/usr/share/sug/versao"; blockLoading: true; printErrors: false; onLoaded: e.versao = text().trim() || e.versao }
     readonly property string pastaConf: (Quickshell.env("XDG_CONFIG_HOME") || casa + "/.config") + "/sug"
 
     // ---- comandos ----
@@ -97,13 +122,14 @@ Singleton {
         printErrors: false
     }
     function salvar() {
-        conf.setText(JSON.stringify({ wallpaper: e.wallImagem, transicao: e.transicao, paletas: e.paletas }, null, 1))
+        conf.setText(JSON.stringify({ wallpaper: e.wallImagem, transicao: e.transicao, paletas: e.paletas, ajustes: e.cfg }, null, 1))
     }
     function carregar() {
         try {
             const d = JSON.parse(conf.text())
             if (d.transicao) transicao = d.transicao
             if (d.paletas) paletas = d.paletas
+            if (d.ajustes) cfg = Object.assign({}, padrao, d.ajustes)
             if (d.wallpaper) { transicaoAgora = "nenhuma"; wallImagem = d.wallpaper }
         } catch (x) {}
     }
@@ -122,6 +148,7 @@ Singleton {
                 else if (m.tipo === "uso") e.uso = m
                 else if (m.tipo === "menu") { e.carrosselAberto = false; e.menuAberto = !e.menuAberto }
                 else if (m.tipo === "carrossel") { e.menuAberto = false; e.carrosselAberto = !e.carrosselAberto }
+                else if (m.tipo === "ajustes") { e.menuAberto = false; e.ajustesAberto = true }
                 else if (m.tipo === "proximo") e.passo(1)
                 else if (m.tipo === "anterior") e.passo(-1)
                 else if (m.tipo === "erro") console.warn("ponte:", m.msg)
@@ -142,6 +169,61 @@ Singleton {
         }
     }
     function recarregarWalls() { listaWalls.running = true }
+
+    // trocar o wallpaper sozinho de tempos em tempos
+    Timer {
+        interval: Math.max(5, e.cfg.trocarSozinho) * 1000
+        running: e.cfg.trocarSozinho > 0
+        repeat: true
+        onTriggered: e.passo(1, 0.5, 0.5)
+    }
+
+    // "Adicionar foto": seletor de arquivos do KDE e cópia pro carrossel
+    Process {
+        id: escolherFotos
+        command: ["sh", "-c", 'f=$(kdialog --title "Fotos pro carrossel" --getopenfilename "$HOME" "image/jpeg image/png image/webp image/avif" --multiple --separate-output) && [ -n "$f" ] && printf "%s\\n" "$f" | while IFS= read -r a; do sug-carrossel adicionar "$a"; done']
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const L = this.text.trim().split("\n").filter(x => x)
+                e.recarregarWalls()
+                if (L.length) e.aplicarWall(L[L.length - 1], undefined, 0.5, 0.5)
+            }
+        }
+    }
+    function adicionarFotos() { escolherFotos.running = true }
+
+    // escolher uma imagem (ícone, símbolo) e guardar uma cópia em ~/.config/sug/icones
+    property var _depoisDaImagem: null
+    Process {
+        id: escolherImagem
+        property string nome: ""
+        command: ["sh", "-c", 'f=$(kdialog --title "Escolha uma imagem" --getopenfilename "$HOME" "image/png image/svg+xml image/jpeg image/webp") && [ -n "$f" ] && mkdir -p "$1" && d="$1/$2.${f##*.}" && cp -f "$f" "$d" && echo "$d"', "sh", e.pastaConf + "/icones", nome]
+        stdout: StdioCollector { onStreamFinished: { const d = this.text.trim(); if (d && e._depoisDaImagem) e._depoisDaImagem(d) } }
+    }
+    function escolherImagemPara(nome, depois) { _depoisDaImagem = depois; escolherImagem.nome = nome + "-" + Date.now(); escolherImagem.running = true }
+
+    // escolher uma cor
+    Process {
+        id: escolherCor
+        command: ["kdialog", "--title", "Cor de destaque", "--getcolor", "--default", Tema.hex(Tema.acc)]
+        stdout: StdioCollector { onStreamFinished: { const c = this.text.trim(); if (/^#[0-9a-fA-F]{6}$/.test(c)) e.ajustar({ acc: c }) } }
+    }
+    function escolherOutraCor() { escolherCor.running = true }
+
+    // logo do terminal (o desenho em ASCII que aparece quando o terminal abre)
+    FileView { id: logoArq; path: e.pastaConf + "/logo.txt"; blockLoading: true; printErrors: false }
+    function logoAtual() { const t = logoArq.text(); return t || "" }
+    function salvarLogo(t) { if (t.trim()) logoArq.setText(t); else rodar(["rm", "-f", e.pastaConf + "/logo.txt"]) }
+
+    // visual das janelas e dos programas do KDE (vidro, cores do tema) — com um respiro pra não repetir a cada mudança
+    Timer {
+        id: visualJanelas
+        interval: 1500
+        onTriggered: e.rodar(["/usr/libexec/sug/visual", JSON.stringify({
+            estilo: e.cfg.estilo, claro: e.cfg.tema === "claro", acc: Tema.hex(Tema.acc), onacc: Tema.hex(Tema.onacc),
+            pnl: Tema.hex(Tema.pnl), pa: Tema.pa, raio: e.cfg.raio, kvantum: e.cfg.vidroNosProgramas })])
+    }
+    function atualizarJanelas() { visualJanelas.restart() }
 
     Process {
         id: dadosMenu

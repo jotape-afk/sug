@@ -33,12 +33,12 @@ Item {
     MultiEffect {
         anchors.fill: parent
         source: fonte
-        blurEnabled: true
+        blurEnabled: Tema.desfoque > 0
         blur: 1.0
-        blurMax: 32
+        blurMax: Math.max(1, Math.round(Tema.desfoque * 1.3))
         autoPaddingEnabled: false
         saturation: 0.5
-        brightness: -0.2
+        brightness: Tema.claro ? 0.08 : -0.2
         maskEnabled: true
         maskSource: forma
         maskThresholdMin: 0.5
@@ -47,8 +47,18 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: v.raio
-        color: Tema.vidro(v.opacidade)
+        color: Tema.vidro(Tema.solido ? Math.max(v.opacidade, 0.96) : v.opacidade)
         border.width: v.borda ? 1 : 0
-        border.color: Tema.linha
+        border.color: Tema.y2k ? Qt.rgba(0, 0, 0, 0.3) : Tema.linha
+    }
+    // Anos 2000: brilho de plástico em cima
+    Rectangle {
+        visible: Tema.y2k
+        x: 1; y: 1; width: parent.width - 2; height: Math.min(parent.height / 2, 26)
+        radius: Math.max(0, v.raio - 1)
+        gradient: Gradient {
+            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.55) }
+            GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0) }
+        }
     }
 }

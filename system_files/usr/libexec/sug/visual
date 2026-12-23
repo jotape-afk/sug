@@ -1,0 +1,360 @@
+#!/usr/bin/python3
+"""Gera o visual das janelas do SUG a partir das cores do tema:
+- borda de janela de vidro pro KWin (tema Aurorae "SUG", com desfoque de verdade atrás da barra de título)
+- tema Kvantum "SUG" pros programas do KDE (fundo translúcido com desfoque)
+Uso: visual '{"estilo":"vidro","claro":false,"acc":"#86bfe0","onacc":"#0c1a24","pnl":"#10181f","pa":0.66,"raio":14,"kvantum":true}' [--pasta DIR] [--sem-aplicar]
+"""
+import json, os, shutil, subprocess, sys
+
+def rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+def hexa(c, a=1.0):
+    r, g, b = rgb(c) if isinstance(c, str) else c
+    return "#%02x%02x%02x" % (r, g, b), a
+
+def cor(c, a=1.0):
+    h, a = hexa(c, a)
+    return 'fill="%s" fill-opacity="%.3f"' % (h, a)
+
+def mistura(c1, c2, t):
+    a, b = rgb(c1), rgb(c2)
+    return "#%02x%02x%02x" % tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+GLIFOS = {
+    "minimize": '<path d="M5 12h14"/>',
+    "maximize": '<rect x="5" y="5" width="14" height="14" rx="1.5"/>',
+    "restore": '<rect x="4" y="8" width="12" height="12" rx="1.5"/><path d="M8 8V5.5A1.5 1.5 0 0 1 9.5 4h9A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H16"/>',
+    "close": '<path d="m6 6 12 12M18 6 6 18"/>',
+}
+
+def decoracao(o, pasta):
+    estilo, claro = o.get("estilo", "vidro"), bool(o.get("claro"))
+    acc, onacc, pnl = o["acc"], o["onacc"], o["pnl"]
+    pa = 0.96 if estilo == "solido" else float(o.get("pa", 0.66))
+    y2k = estilo == "anos2000"
+    R = max(0, int(o.get("raio", 14)))
+    P = 26          # sombra em volta
+    T = 40          # altura da barra de título
+    B = 4           # borda dos lados e de baixo
+    ink = "#14202a" if claro else "#f3f7fa"
+    mut = "#5a6670" if claro else "#b7bec4"
+    linha = ("#000000", 0.14) if claro else ("#ffffff", 0.13)
+    CT = P + max(R, B)   # largura dos cantos de cima
+    CB = P + B           # cantos de baixo
+    W = CT * 2 + 2       # largura total do desenho (com 2 px no meio pra esticar)
+
+    def sombra_borda(x, y, w, h, lado):
+        # degradê da sombra em uma borda: lado = 'top','bottom','left','right'
+        gid = "s" + lado
+        x1, y1, x2, y2 = {"top": (0, 1, 0, 0), "bottom": (0, 0, 0, 1), "left": (1, 0, 0, 0), "right": (0, 0, 1, 0)}[lado]
+        return ('<linearGradient id="%s" x1="%d" y1="%d" x2="%d" y2="%d"><stop offset="0" stop-color="#000" stop-opacity="0.46"/>'
+                '<stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>' % (gid, x1, y1, x2, y2),
+                '<rect x="%g" y="%g" width="%g" height="%g" fill="url(#%s)"/>' % (x, y, w, h, gid))
+
+    def sombra_canto(cx, cy, r0, r1, gid, ret):
+        # ret = (x, y, w, h): o pedaço do canto; o degradê não pode passar dele (senão estica errado)
+        return ('<radialGradient id="%s" cx="%g" cy="%g" r="%g" gradientUnits="userSpaceOnUse"><stop offset="%.3f" stop-color="#000" stop-opacity="0.46"/>'
+                '<stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>' % (gid, cx, cy, r1, r0 / r1),
+                '<rect x="%g" y="%g" width="%g" height="%g" fill="url(#%s)"/>' % (ret + (gid,)))
+
+    def frame(prefixo, ativa, opaca=False, mascara=False):
+        """As 9 partes de um quadro. As de cima incluem a barra de título."""
+        alpha = 1.0 if opaca else pa
+        if mascara:
+            vidro = 'fill="#ffffff"'
+        elif y2k:
+            vidro = 'fill="url(#y2k%s)"' % ("a" if ativa else "i")
+        else:
+            vidro = cor(pnl, alpha)
+        borda_c, borda_a = (mistura(acc, pnl, 0.45), 0.9) if (ativa and not mascara) else linha
+        defs, partes = [], []
+        Ht = P + T
+        Hb = P + B
+        # ---- cima: canto esquerdo, meio, canto direito ----
+        def topo(x0, w, lado):
+            g = ['<g id="%s-%s">' % (prefixo, lado)]
+            if not mascara:
+                if lado == "top":
+                    d, r = sombra_borda(x0, 0, w, P, "top"); defs.append(d); g.append(r)
+                else:
+                    cx = x0 + P + R if lado == "topleft" else x0 + w - P - R
+                    d, r = sombra_canto(cx, P + R, R, R + P, "c" + lado, (x0, 0, w, P + R)); defs.append(d); g.append(r)
+                    # sombra descendo pela lateral (abaixo do canto)
+                    sx = x0 if lado == "topleft" else x0 + w - P
+                    d, r2 = sombra_borda(sx, P + R, P, T - R, "left" if lado == "topleft" else "right")
+                    defs.append(d.replace('id="s', 'id="t' + lado)); g.append(r2.replace('url(#s', 'url(#t' + lado))
+            if lado == "top":
+                g.append('<rect x="%g" y="%g" width="%g" height="%g" %s/>' % (x0, P, w, T, vidro))
+                if not mascara:
+                    g.append('<rect x="%g" y="%g" width="%g" height="1" fill="%s" fill-opacity="%.2f"/>' % (x0, P, w, borda_c, borda_a))
+                    if y2k:
+                        g.append('<rect x="%g" y="%g" width="%g" height="1" fill="#ffffff" fill-opacity="0.6"/>' % (x0, P + 1, w))
+            else:
+                esq = lado == "topleft"
+                x = x0 + P if esq else x0
+                ww = w - P
+                # forma com o canto arredondado de um lado
+                if esq:
+                    d = "M%g %gV%gA%g %g 0 0 1 %g %gH%gV%gZ" % (x, Ht, P + R, R, R, x + R, P, x + ww, Ht)
+                else:
+                    d = "M%g %gH%gA%g %g 0 0 1 %g %gV%gH%gZ" % (x, P, x + ww - R, R, R, x + ww, P + R, Ht, x)
+                g.append('<path d="%s" %s/>' % (d, vidro))
+                if not mascara:
+                    # borda de 1 px como anel preenchido (traço vazaria do pedaço e abriria uma fresta)
+                    if esq:
+                        dl = "M%g %gV%gA%g %g 0 0 1 %g %gH%gV%gH%gA%g %g 0 0 0 %g %gV%gZ" % (x, Ht, P + R, R, R, x + R, P, x + ww, P + 1, x + R, max(R - 1, 0), max(R - 1, 0), x + 1, P + R, Ht)
+                    else:
+                        dl = "M%g %gH%gA%g %g 0 0 1 %g %gV%gH%gV%gA%g %g 0 0 0 %g %gH%gZ" % (x, P, x + ww - R, R, R, x + ww, P + R, Ht, x + ww - 1, P + R, max(R - 1, 0), max(R - 1, 0), x + ww - R, P + 1, x)
+                    g.append('<path d="%s" fill="%s" fill-opacity="%.2f"/>' % (dl, borda_c, borda_a))
+                    if y2k:
+                        g.append('<rect x="%g" y="%g" width="%g" height="1" fill="#ffffff" fill-opacity="0.6"/>' % (x + (R if esq else 0), P + 1, ww - R))
+            g.append("</g>")
+            return "".join(g)
+        partes.append(topo(0, CT, "topleft"))
+        partes.append(topo(CT, 2, "top"))
+        partes.append(topo(CT + 2, CT, "topright"))
+        # ---- lados ----
+        y = Ht
+        for lado, x0 in (("left", 0), ("right", CT + 2 + CT - (P + B))):
+            g = ['<g id="%s-%s">' % (prefixo, lado)]
+            esq = lado == "left"
+            if not mascara:
+                d, r = sombra_borda(x0 if esq else x0 + B, y, P, 2, lado); defs.append(d.replace('id="s', 'id="l' + lado)); g.append(r.replace('url(#s', 'url(#l' + lado))
+            gx = x0 + P if esq else x0
+            g.append('<rect x="%g" y="%g" width="%g" height="2" %s/>' % (gx, y, B, vidro if not y2k or mascara else cor(pnl, pa)))
+            if not mascara:
+                g.append('<rect x="%g" y="%g" width="1" height="2" fill="%s" fill-opacity="%.2f"/>' % (gx if esq else gx + B - 1, y, borda_c, borda_a))
+            g.append("</g>")
+            partes.append("".join(g))
+        # ---- meio (atrás do programa) ----
+        partes.append('<rect id="%s-center" x="%g" y="%g" width="2" height="2" %s/>' % (prefixo, CT, y, cor(pnl, alpha) if not mascara else 'fill="#ffffff"'))
+        # ---- baixo ----
+        yb = y + 2
+        for lado, x0, w in (("bottomleft", 0, CB), ("bottom", CB, 2), ("bottomright", CB + 2, CB)):
+            g = ['<g id="%s-%s">' % (prefixo, lado)]
+            if not mascara:
+                if lado == "bottom":
+                    d, r = sombra_borda(x0, yb + B, w, P, "bottom"); defs.append(d); g.append(r)
+                else:
+                    cx = x0 + P + B if lado == "bottomleft" else x0
+                    d, r = sombra_canto(cx, yb, B, B + P, "c" + lado, (x0, yb, w, B + P)); defs.append(d); g.append(r)
+            gx = x0 + P if lado == "bottomleft" else x0
+            gw = B if lado != "bottom" else w
+            g.append('<rect x="%g" y="%g" width="%g" height="%g" %s/>' % (gx, yb, gw, B, vidro if not y2k or mascara else cor(pnl, pa)))
+            if not mascara:
+                g.append('<rect x="%g" y="%g" width="%g" height="1" fill="%s" fill-opacity="%.2f"/>' % (gx, yb + B - 1, gw, borda_c, borda_a))
+                if lado != "bottom":
+                    g.append('<rect x="%g" y="%g" width="1" height="%g" fill="%s" fill-opacity="%.2f"/>' % (gx if lado == "bottomleft" else gx + gw - 1, yb, B, borda_c, borda_a))
+            g.append("</g>")
+            partes.append("".join(g))
+        return defs, partes
+
+    svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d">' % (W + 40, 400)]
+    todos_defs, corpo = [], []
+    oy = 0
+    for prefixo, ativa, opaca, masc in (("decoration", True, False, False), ("decoration-inactive", False, False, False),
+                                        ("decoration-opaque", True, True, False), ("decoration-opaque-inactive", False, True, False),
+                                        ("mask", True, False, True)):
+        d, p = frame(prefixo, ativa, opaca, masc)
+        # ids dos degradês precisam ser únicos por quadro
+        sufixo = prefixo.replace("-", "")
+        d = [x.replace('id="', 'id="%s' % sufixo) for x in d]
+        p = [x.replace('url(#', 'url(#%s' % sufixo) if "url(#y2k" not in x else x.replace('url(#s', 'url(#%ss' % sufixo).replace('url(#c', 'url(#%sc' % sufixo).replace('url(#t', 'url(#%st' % sufixo).replace('url(#l', 'url(#%sl' % sufixo) for x in p]
+        todos_defs += d
+        corpo.append('<g transform="translate(0 %d)">%s</g>' % (oy, "".join(p)))
+        oy += P + T + 2 + B + P + 10
+    # maximizada: só o meio conta
+    for prefixo, ativa, opaca in (("decoration-maximized", True, False), ("decoration-maximized-inactive", False, False),
+                                  ("decoration-maximized-opaque", True, True), ("decoration-maximized-opaque-inactive", False, True)):
+        f = ('url(#y2k%s)' % ("a" if ativa else "i")) if y2k else None
+        corpo.append('<rect id="%s-center" x="0" y="%d" width="40" height="%d" %s/>' % (prefixo, oy, T, ('fill="%s"' % f) if f else cor(pnl, 1.0 if opaca else pa)))
+        oy += T + 4
+    if y2k:
+        for k, ativa in (("a", True), ("i", False)):
+            base = acc if ativa else mistura(acc, "#9aa4ab", 0.55)
+            todos_defs.append('<linearGradient id="y2k%s" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">'
+                              '<stop offset="0" stop-color="%s"/><stop offset=".48" stop-color="%s"/><stop offset=".5" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient>'
+                              % (k, mistura(base, "#ffffff", .55), mistura(base, "#ffffff", .12), mistura(base, "#000000", .1), mistura(base, "#ffffff", .1)))
+    svg.append("<defs>%s</defs>" % "".join(todos_defs))
+    svg += corpo
+    svg.append("</svg>")
+    os.makedirs(pasta, exist_ok=True)
+    open(os.path.join(pasta, "decoration.svg"), "w").write("".join(svg).replace('height="400"', 'height="%d"' % (oy + 10)))
+
+    # ---- botões ----
+    for nome, gl in GLIFOS.items():
+        partes = []
+        for estado in ("active", "inactive", "hover", "hover-inactive", "pressed", "pressed-inactive", "deactivated", "deactivated-inactive"):
+            inativo = estado.endswith("inactive")
+            if y2k:
+                fundo = "#e2452c" if nome == "close" else "#ffffff"
+                op = 1.0 if nome == "close" else 0.55
+                if estado.startswith("hover"): op = min(1, op + 0.25)
+                if estado.startswith("pressed"): op = op * 0.8
+                tcor = "#ffffff" if nome == "close" else onacc
+                bg = ('<rect x="7" y="7.5" width="30" height="25" rx="6" fill="%s" fill-opacity="%.2f" stroke="#000" stroke-opacity=".35"/>'
+                      '<rect x="8" y="8.5" width="28" height="11" rx="5" fill="#fff" fill-opacity=".45"/>' % (fundo, op))
+                escala = "translate(14.5 12.5) scale(0.62)"
+            else:
+                bg = ""
+                if estado.startswith("hover") or estado.startswith("pressed"):
+                    if nome == "close":
+                        bg = '<rect x="3" y="5" width="38" height="30" rx="8" fill="#d8342c" fill-opacity="%.2f"/>' % (1 if estado.startswith("hover") else 0.8)
+                    else:
+                        h, a = (("#000000", 0.07) if claro else ("#ffffff", 0.10))
+                        bg = '<rect x="3" y="5" width="38" height="30" rx="8" fill="%s" fill-opacity="%.2f"/>' % (h, a * (1.7 if estado.startswith("pressed") else 1))
+                tcor = "#ffffff" if (nome == "close" and (estado.startswith("hover") or estado.startswith("pressed"))) else (mut if inativo else ink)
+                if estado.startswith("deactivated"): tcor = mut
+                escala = "translate(14.5 12.5) scale(0.625)"
+            partes.append('<g id="%s-center" transform="translate(0 %d)"><rect width="44" height="40" fill="none"/>%s<g transform="%s" fill="none" stroke="%s" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">%s</g></g>'
+                          % (estado, len(partes) * 44, bg, escala, tcor, gl))
+        open(os.path.join(pasta, nome + ".svg"), "w").write('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="%d">%s</svg>' % (len(partes) * 44, "".join(partes)))
+
+    tinta = onacc if y2k else ink
+    rc = """[General]
+TitleAlignment=Left
+TitleVerticalAlignment=Center
+Animation=120
+ActiveTextColor=%s
+InactiveTextColor=%s
+UseTextShadow=%s
+ActiveTextShadowColor=255,255,255,140
+TextShadowOffsetX=0
+TextShadowOffsetY=1
+LeftButtons=M
+RightButtons=IAX
+Shadow=true
+DecorationPosition=0
+
+[Layout]
+BorderLeft=%d
+BorderRight=%d
+BorderBottom=%d
+TitleEdgeTop=0
+TitleEdgeBottom=0
+TitleEdgeLeft=6
+TitleEdgeRight=0
+TitleEdgeTopMaximized=0
+TitleEdgeBottomMaximized=0
+TitleEdgeLeftMaximized=6
+TitleEdgeRightMaximized=0
+TitleBorderLeft=6
+TitleBorderRight=6
+TitleHeight=%d
+ButtonWidth=44
+ButtonHeight=40
+ButtonSpacing=0
+ButtonMarginTop=0
+ExplicitButtonSpacer=10
+PaddingTop=%d
+PaddingBottom=%d
+PaddingLeft=%d
+PaddingRight=%d
+""" % (",".join(map(str, rgb(tinta))) + ",255", ",".join(map(str, rgb(mut if not y2k else mistura(onacc, acc, .4)))) + ",255",
+       "true" if (y2k and onacc != "#ffffff") else "false", B, B, B, T, P, P, P, P)
+    open(os.path.join(pasta, "SUGrc"), "w").write(rc)
+    open(os.path.join(pasta, "metadata.desktop"), "w").write("""[Desktop Entry]
+Name=SUG
+Comment=Janelas de vidro do SUG
+X-KDE-PluginInfo-Name=SUG
+X-KDE-PluginInfo-Author=SUG
+X-KDE-PluginInfo-Version=0.6
+X-KDE-PluginInfo-License=GPL
+X-Plasma-API=javascript
+X-KDE-Library=org.kde.kwin.aurorae
+""")
+
+# ---------------- Kvantum ----------------
+def kvantum(o, pasta):
+    claro = bool(o.get("claro"))
+    base = None
+    for t in (["KvArc", "KvFlatLight", "KvSimplicity"] if claro else ["KvArcDark", "KvFlat", "KvSimplicityDark"]):
+        k = "/usr/share/Kvantum/%s/%s.kvconfig" % (t, t)
+        if os.path.exists(k):
+            base = t; break
+    if not base:
+        return False
+    estilo = o.get("estilo", "vidro")
+    pa = 0.96 if estilo == "solido" else float(o.get("pa", 0.66))
+    reduzir = max(0, min(80, round((1 - pa) * 100 * 0.9)))
+    acc, onacc, pnl = o["acc"], o["onacc"], o["pnl"]
+    ink = "#14202a" if claro else "#f3f7fa"
+    base_cor = mistura(pnl, "#ffffff" if claro else "#000000", 0.25)
+    trocas = {
+        "%General": {"composite": "true", "translucent_windows": "true" if estilo != "solido" else "false", "blurring": "true",
+                     "popup_blurring": "true", "reduce_window_opacity": str(reduzir), "reduce_menu_opacity": str(max(0, reduzir - 10)),
+                     "menu_shadow_depth": "6", "tooltip_shadow_depth": "4", "respect_DE": "false"},
+        "GeneralColors": {"window.color": pnl, "base.color": base_cor, "alt.base.color": mistura(base_cor, ink, 0.04),
+                          "button.color": mistura(pnl, ink, 0.08), "light.color": mistura(pnl, ink, 0.18), "mid.light.color": mistura(pnl, ink, 0.12),
+                          "dark.color": mistura(pnl, "#000000", 0.4), "mid.color": mistura(pnl, ink, 0.06), "highlight.color": acc,
+                          "inactive.highlight.color": mistura(acc, pnl, 0.4), "text.color": ink, "window.text.color": ink,
+                          "button.text.color": ink, "disabled.text.color": mistura(ink, pnl, 0.55), "tooltip.text.color": ink,
+                          "highlight.text.color": onacc, "link.color": acc, "link.visited.color": mistura(acc, "#b9a2ff", 0.5),
+                          "progress.indicator.text.color": onacc},
+    }
+    linhas = open("/usr/share/Kvantum/%s/%s.kvconfig" % (base, base), encoding="utf-8", errors="replace").read().splitlines()
+    saida, secao, feitas = [], None, {}
+    def fecha(sec):
+        if sec in trocas:
+            for k, v in trocas[sec].items():
+                if k not in feitas.get(sec, set()):
+                    saida.append("%s=%s" % (k, v))
+    for l in linhas:
+        s = l.strip()
+        if s.startswith("[") and s.endswith("]"):
+            fecha(secao)
+            secao = s[1:-1]
+            saida.append(l)
+            continue
+        if secao in trocas and "=" in s and not s.startswith("#"):
+            k = s.split("=", 1)[0].strip()
+            if k in trocas[secao]:
+                saida.append("%s=%s" % (k, trocas[secao][k])); feitas.setdefault(secao, set()).add(k); continue
+        saida.append(l)
+    fecha(secao)
+    for sec in trocas:
+        if not any(x.strip() == "[%s]" % sec for x in linhas):
+            saida.append("[%s]" % sec)
+            saida += ["%s=%s" % kv for kv in trocas[sec].items()]
+    os.makedirs(pasta, exist_ok=True)
+    open(os.path.join(pasta, "SUG.kvconfig"), "w").write("\n".join(saida) + "\n")
+    svg = os.path.join(pasta, "SUG.svg")
+    alvo = "/usr/share/Kvantum/%s/%s.svg" % (base, base)
+    try:
+        if os.path.islink(svg) or os.path.exists(svg): os.remove(svg)
+        os.symlink(alvo, svg)
+    except OSError:
+        shutil.copy(alvo, svg)
+    return True
+
+def main():
+    a = sys.argv[1:]
+    o = json.loads(a[0]) if a and a[0].startswith("{") else {}
+    o.setdefault("acc", "#86bfe0"); o.setdefault("onacc", "#0c1a24"); o.setdefault("pnl", "#10181f")
+    if "--kvantum-em" in a:
+        kvantum(o, a[a.index("--kvantum-em") + 1])
+        return
+    casa = os.path.expanduser("~")
+    pasta = a[a.index("--pasta") + 1] if "--pasta" in a else os.path.join(casa, ".local/share/aurorae/themes/SUG")
+    decoracao(o, pasta)
+    if "--so-borda" in a:
+        return
+    kv = o.get("kvantum", True)
+    conf = os.path.join(casa, ".config")
+    if kv and kvantum(o, os.path.join(conf, "Kvantum/SUG")):
+        open(os.path.join(conf, "Kvantum/kvantum.kvconfig"), "w").write("[General]\ntheme=SUG\n")
+        estilo = "kvantum"
+    else:
+        estilo = "Breeze"
+    if "--sem-aplicar" in a:
+        return
+    subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "widgetStyle", estilo])
+    subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "library", "org.kde.kwin.aurorae"])
+    subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme", "__aurorae__svg__SUG"])
+    subprocess.run(["gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/KWin", "--method", "org.kde.KWin.reconfigure"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+if __name__ == "__main__":
+    main()

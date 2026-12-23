@@ -12,7 +12,7 @@ Row {
             required property var modelData
             width: 32; height: 40
             radius: Tema.raio * 0.55
-            color: m.containsMouse ? Tema.hov : "transparent"
+            color: m.containsMouse ? (Tema.y2k ? Qt.rgba(1, 1, 1, 0.22) : Tema.hov) : "transparent"
             Image {
                 anchors.centerIn: parent
                 width: 18; height: 18
