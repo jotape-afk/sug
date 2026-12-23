@@ -350,17 +350,17 @@ def main():
         estilo = "Breeze"
     if "--sem-aplicar" in a:
         return
-    subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "widgetStyle", estilo])
+    subprocess.run(["kwriteconfig6", "--notify", "--file", "kdeglobals", "--group", "KDE", "--key", "widgetStyle", estilo])
     # desfoque das janelas e da interface (o mesmo efeito do KWin) e velocidade das animações das janelas
     desf = float(o.get("desfoque", 24)) if o.get("estilo") != "solido" else 0
-    subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", "blurEnabled", "true" if desf > 0 else "false"])
+    subprocess.run(["kwriteconfig6", "--notify", "--file", "kwinrc", "--group", "Plugins", "--key", "blurEnabled", "true" if desf > 0 else "false"])
     if desf > 0:
-        subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "Effect-blur", "--key", "BlurStrength", str(max(1, min(15, round(desf / 4))))])
-        subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "Effect-blur", "--key", "NoiseStrength", "2"])
+        subprocess.run(["kwriteconfig6", "--notify", "--file", "kwinrc", "--group", "Effect-blur", "--key", "BlurStrength", str(max(1, min(15, round(desf / 4))))])
+        subprocess.run(["kwriteconfig6", "--notify", "--file", "kwinrc", "--group", "Effect-blur", "--key", "NoiseStrength", "2"])
     vel = float(o.get("velocidade", 1))
-    subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", "KDE", "--key", "AnimationDurationFactor", "%.2f" % (vel if vel > 0 else 1)])
-    subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "library", "org.kde.kwin.aurorae"])
-    subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme", "__aurorae__svg__SUG"])
+    subprocess.run(["kwriteconfig6", "--notify", "--file", "kdeglobals", "--group", "KDE", "--key", "AnimationDurationFactor", "%.2f" % (vel if vel > 0 else 1)])
+    subprocess.run(["kwriteconfig6", "--notify", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "library", "org.kde.kwin.aurorae"])
+    subprocess.run(["kwriteconfig6", "--notify", "--file", "kwinrc", "--group", "org.kde.kdecoration2", "--key", "theme", "__aurorae__svg__SUG"])
     subprocess.run(["gdbus", "call", "--session", "--dest", "org.kde.KWin", "--object-path", "/KWin", "--method", "org.kde.KWin.reconfigure"],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     # o efeito de desfoque só relê a força quando é recarregado

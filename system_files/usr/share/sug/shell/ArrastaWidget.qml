@@ -1,25 +1,38 @@
 // Deixa um widget ser arrastado pela área de trabalho (como no protótipo). Botão direito tira ele.
-// Fica por baixo do conteúdo, então os botões do widget continuam funcionando.
+// Ao apertar, a janela do widget passa a cobrir a tela inteira (transparente) até soltar: assim a posição
+// do mouse é sempre a da tela, e o widget não "pula" quando o mouse anda rápido.
 import QtQuick
 
 MouseArea {
     id: a
-    property var janela                // a janela do widget (tem nome, pos, implicitWidth/Height)
+    property var janela                 // a janela do widget (nome, pos, arrastando, cheia)
     property real largura: 1920
     property real altura: 1080
-    property point inicio
+    property real larguraW: 300
+    property real alturaW: 150
+    property point pega                 // onde o widget foi pego (dentro dele)
     anchors.fill: parent
     z: -1
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     cursorShape: pressed ? Qt.ClosedHandCursor : Qt.ArrowCursor
-    onPressed: (m) => { inicio = Qt.point(m.x, m.y) }
-    onPositionChanged: (m) => {
-        if (!pressed || !janela) return
-        const x = Math.max(0, Math.min(largura - janela.implicitWidth, janela.pos.x + m.x - inicio.x))
-        const y = Math.max(0, Math.min(altura - janela.implicitHeight, janela.pos.y + m.y - inicio.y))
-        janela.pos = Qt.point(Math.round(x), Math.round(y))
+    onPressed: (m) => {
+        if (m.button !== Qt.LeftButton || !janela) return
+        pega = Qt.point(m.x, m.y)
+        janela.arrastando = true
     }
-    onReleased: (m) => { if (janela && m.button === Qt.LeftButton) Estado.guardarPosWidget(janela.nome, janela.pos) }
+    onPositionChanged: (m) => {
+        // só mexe depois que a janela já cobre a tela; antes disso as coordenadas ainda são as da janela pequena
+        if (!pressed || !janela || !janela.cheia) return
+        const p = mapToItem(null, m.x, m.y)
+        janela.pos = Qt.point(Math.round(Math.max(0, Math.min(largura - larguraW, p.x - pega.x))),
+                              Math.round(Math.max(0, Math.min(altura - alturaW, p.y - pega.y))))
+    }
+    onReleased: (m) => {
+        if (!janela || m.button !== Qt.LeftButton) return
+        janela.arrastando = false
+        Estado.guardarPosWidget(janela.nome, janela.pos)
+    }
+    onCanceled: if (janela) janela.arrastando = false
     onClicked: (m) => {
         if (m.button !== Qt.RightButton || !janela) return
         const w = Object.assign({}, Estado.cfg.widgets); w[janela.nome] = false

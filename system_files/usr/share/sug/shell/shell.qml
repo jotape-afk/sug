@@ -88,51 +88,81 @@ ShellRoot {
                 id: jRelogio
                 screen: tela.modelData
                 readonly property string nome: "relogio"
+                // enquanto arrasta, a janela cobre a tela toda (aí a posição do mouse é a da tela e o widget não pula)
+                property bool arrastando: false
+                readonly property bool cheia: arrastando && width >= tela.largura - 2
                 visible: tela.ehPrincipal && !!Estado.cfg.widgets.relogio
                 anchors { top: true; left: true }
                 property point pos: Estado.posWidget(nome, tela.largura - 300 - Math.round(0.03 * (tela.largura - 300 - 16) + 8), Math.round(0.05 * (tela.altura - Tema.barh - 20 - 132 - 16) + 8))
-                margins { left: pos.x; top: pos.y }
+                margins { left: jRelogio.arrastando ? 0 : pos.x; top: jRelogio.arrastando ? 0 : pos.y }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "sug-widget"
-                implicitWidth: 300; implicitHeight: 132
+                implicitWidth: arrastando ? tela.largura : 300
+                implicitHeight: arrastando ? tela.altura : 132
                 color: "transparent"
-                ArrastaWidget { janela: jRelogio; largura: tela.largura; altura: tela.altura }
-                WidgetRelogio { anchors.fill: parent }
+                Item {
+                    id: caixa_relogio
+                    x: jRelogio.cheia || (jRelogio.arrastando === false && jRelogio.width >= tela.largura - 2) ? jRelogio.pos.x : 0
+                    y: jRelogio.cheia || (jRelogio.arrastando === false && jRelogio.width >= tela.largura - 2) ? jRelogio.pos.y : 0
+                    width: 300; height: 132
+                    ArrastaWidget { janela: jRelogio; largura: tela.largura; altura: tela.altura; larguraW: 300; alturaW: 132 }
+                    WidgetRelogio { anchors.fill: parent }
+                }
             }
             PanelWindow {
                 id: jMusica
                 screen: tela.modelData
                 readonly property string nome: "musica"
+                // enquanto arrasta, a janela cobre a tela toda (aí a posição do mouse é a da tela e o widget não pula)
+                property bool arrastando: false
+                readonly property bool cheia: arrastando && width >= tela.largura - 2
                 visible: tela.ehPrincipal && !!Estado.cfg.widgets.musica
                 anchors { top: true; left: true }
                 property point pos: Estado.posWidget(nome, tela.largura - 340 - Math.round(0.03 * (tela.largura - 340 - 16) + 8), Math.round(0.36 * (tela.altura - Tema.barh - 20 - 186 - 16) + 8))
-                margins { left: pos.x; top: pos.y }
+                margins { left: jMusica.arrastando ? 0 : pos.x; top: jMusica.arrastando ? 0 : pos.y }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "sug-widget"
-                implicitWidth: 340; implicitHeight: 186
+                implicitWidth: arrastando ? tela.largura : 340
+                implicitHeight: arrastando ? tela.altura : 186
                 color: "transparent"
                 BackgroundEffect.blurRegion: Region { item: wMusica; radius: Tema.raio }
-                ArrastaWidget { janela: jMusica; largura: tela.largura; altura: tela.altura }
-                WidgetMusica { id: wMusica; anchors.fill: parent; gx: jMusica.pos.x; gy: jMusica.pos.y; tw: tela.largura; th: tela.altura }
+                Item {
+                    id: caixa_musica
+                    x: jMusica.cheia || (jMusica.arrastando === false && jMusica.width >= tela.largura - 2) ? jMusica.pos.x : 0
+                    y: jMusica.cheia || (jMusica.arrastando === false && jMusica.width >= tela.largura - 2) ? jMusica.pos.y : 0
+                    width: 340; height: 186
+                    ArrastaWidget { janela: jMusica; largura: tela.largura; altura: tela.altura; larguraW: 340; alturaW: 186 }
+                    WidgetMusica { id: wMusica; anchors.fill: parent; gx: jMusica.pos.x; gy: jMusica.pos.y; tw: tela.largura; th: tela.altura }
+                }
             }
             PanelWindow {
                 id: jUso
                 screen: tela.modelData
                 readonly property string nome: "uso"
+                // enquanto arrasta, a janela cobre a tela toda (aí a posição do mouse é a da tela e o widget não pula)
+                property bool arrastando: false
+                readonly property bool cheia: arrastando && width >= tela.largura - 2
                 visible: tela.ehPrincipal && !!Estado.cfg.widgets.uso
                 anchors { top: true; left: true }
                 property point pos: Estado.posWidget(nome, tela.largura - 280 - Math.round(0.03 * (tela.largura - 280 - 16) + 8), Math.round(0.68 * (tela.altura - Tema.barh - 20 - 150 - 16) + 8))
-                margins { left: pos.x; top: pos.y }
+                margins { left: jUso.arrastando ? 0 : pos.x; top: jUso.arrastando ? 0 : pos.y }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "sug-widget"
-                implicitWidth: 280; implicitHeight: 150
+                implicitWidth: arrastando ? tela.largura : 280
+                implicitHeight: arrastando ? tela.altura : 150
                 color: "transparent"
                 BackgroundEffect.blurRegion: Region { item: wUso; radius: Tema.raio }
-                ArrastaWidget { janela: jUso; largura: tela.largura; altura: tela.altura }
-                WidgetUso { id: wUso; anchors.fill: parent; gx: jUso.pos.x; gy: jUso.pos.y; tw: tela.largura; th: tela.altura }
+                Item {
+                    id: caixa_uso
+                    x: jUso.cheia || (jUso.arrastando === false && jUso.width >= tela.largura - 2) ? jUso.pos.x : 0
+                    y: jUso.cheia || (jUso.arrastando === false && jUso.width >= tela.largura - 2) ? jUso.pos.y : 0
+                    width: 280; height: 150
+                    ArrastaWidget { janela: jUso; largura: tela.largura; altura: tela.altura; larguraW: 280; alturaW: 150 }
+                    WidgetUso { id: wUso; anchors.fill: parent; gx: jUso.pos.x; gy: jUso.pos.y; tw: tela.largura; th: tela.altura }
+                }
             }
 
             // ---------- barra ----------

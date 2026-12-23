@@ -92,7 +92,7 @@ Singleton {
     // ---- caminhos ----
     readonly property string casa: Quickshell.env("HOME") || "/tmp"
     readonly property string usuario: Quickshell.env("USER") || "você"
-    property string versao: "0.8"
+    property string versao: "0.8.1"
     FileView { id: arqVersao; path: "/usr/share/sug/versao"; blockLoading: true; printErrors: false; onLoaded: e.versao = text().trim() || e.versao }
     readonly property string pastaConf: (Quickshell.env("XDG_CONFIG_HOME") || casa + "/.config") + "/sug"
 
@@ -134,7 +134,7 @@ Singleton {
         const p = Object.assign({}, cfg.prioridades || {})
         p[String(id).toLowerCase()] = v
         ajustar({ prioridades: p })
-        rodar(["sh", "-c", 'kwriteconfig6 --file kwinrc --group Script-sug-mosaico --key prioridades "$1" && gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure', "sug", JSON.stringify(p)])
+        rodar(["sh", "-c", 'kwriteconfig6 --notify --file kwinrc --group Script-sug-mosaico --key prioridades "$1" && gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure', "sug", JSON.stringify(p)])
     }
 
     // ---- guardar escolhas ----
@@ -186,7 +186,8 @@ Singleton {
     function mudarBrilho(v) { brilho = v; rodar(["brightnessctl", "-q", "s", Math.max(5, Math.round(v * 100)) + "%"]) }
     function ligarLuzNoturna(on) {
         ajustar({ luzNoturna: on })
-        rodar(["sh", "-c", 'kwriteconfig6 --file kwinrc --group NightColor --key Active "$1" && kwriteconfig6 --file kwinrc --group NightColor --key Mode Constant && kwriteconfig6 --file kwinrc --group NightColor --key NightTemperature 4200 && gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure', "sug", on ? "true" : "false"])
+        // o KWin só percebe a mudança com --notify (ele vigia o arquivo de configuração)
+        rodar(["sh", "-c", 'kwriteconfig6 --notify --file kwinrc --group NightColor --key Mode Constant && kwriteconfig6 --notify --file kwinrc --group NightColor --key NightTemperature 4200 && kwriteconfig6 --notify --file kwinrc --group NightColor --key Active "$1"', "sug", on ? "true" : "false"])
     }
     onPainelChanged: if (painel === "rapidos") lerRapidos()
 
