@@ -88,23 +88,19 @@ ShellRoot {
                 id: jRelogio
                 screen: tela.modelData
                 readonly property string nome: "relogio"
-                // enquanto arrasta, a janela cobre a tela toda (aí a posição do mouse é a da tela e o widget não pula)
-                property bool arrastando: false
-                readonly property bool cheia: arrastando && width >= tela.largura - 2
                 visible: tela.ehPrincipal && !!Estado.cfg.widgets.relogio
-                anchors { top: true; left: true }
-                property point pos: Estado.posWidget(nome, tela.largura - 300 - Math.round(0.03 * (tela.largura - 300 - 16) + 8), Math.round(0.05 * (tela.altura - Tema.barh - 20 - 132 - 16) + 8))
-                margins { left: jRelogio.arrastando ? 0 : pos.x; top: jRelogio.arrastando ? 0 : pos.y }
+                // a janela cobre a tela toda, mas só recebe clique em cima do widget (máscara);
+                // arrastar só move o widget dentro dela, sem a janela mudar de tamanho: nada de pulo nem piscada
+                anchors { top: true; bottom: true; left: true; right: true }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "sug-widget"
-                implicitWidth: arrastando ? tela.largura : 300
-                implicitHeight: arrastando ? tela.altura : 132
                 color: "transparent"
+                mask: Region { item: caixa_relogio }
+                property point pos: Estado.posWidget(nome, tela.largura - 300 - Math.round(0.03 * (tela.largura - 300 - 16) + 8), Math.round(0.05 * (tela.altura - Tema.barh - 20 - 132 - 16) + 8))
                 Item {
                     id: caixa_relogio
-                    x: jRelogio.cheia || (jRelogio.arrastando === false && jRelogio.width >= tela.largura - 2) ? jRelogio.pos.x : 0
-                    y: jRelogio.cheia || (jRelogio.arrastando === false && jRelogio.width >= tela.largura - 2) ? jRelogio.pos.y : 0
+                    x: jRelogio.pos.x; y: jRelogio.pos.y
                     width: 300; height: 132
                     ArrastaWidget { janela: jRelogio; largura: tela.largura; altura: tela.altura; larguraW: 300; alturaW: 132 }
                     WidgetRelogio { anchors.fill: parent }
@@ -114,24 +110,20 @@ ShellRoot {
                 id: jMusica
                 screen: tela.modelData
                 readonly property string nome: "musica"
-                // enquanto arrasta, a janela cobre a tela toda (aí a posição do mouse é a da tela e o widget não pula)
-                property bool arrastando: false
-                readonly property bool cheia: arrastando && width >= tela.largura - 2
                 visible: tela.ehPrincipal && !!Estado.cfg.widgets.musica
-                anchors { top: true; left: true }
-                property point pos: Estado.posWidget(nome, tela.largura - 340 - Math.round(0.03 * (tela.largura - 340 - 16) + 8), Math.round(0.36 * (tela.altura - Tema.barh - 20 - 186 - 16) + 8))
-                margins { left: jMusica.arrastando ? 0 : pos.x; top: jMusica.arrastando ? 0 : pos.y }
+                // a janela cobre a tela toda, mas só recebe clique em cima do widget (máscara);
+                // arrastar só move o widget dentro dela, sem a janela mudar de tamanho: nada de pulo nem piscada
+                anchors { top: true; bottom: true; left: true; right: true }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "sug-widget"
-                implicitWidth: arrastando ? tela.largura : 340
-                implicitHeight: arrastando ? tela.altura : 186
                 color: "transparent"
+                mask: Region { item: caixa_musica }
+                property point pos: Estado.posWidget(nome, tela.largura - 340 - Math.round(0.03 * (tela.largura - 340 - 16) + 8), Math.round(0.36 * (tela.altura - Tema.barh - 20 - 186 - 16) + 8))
                 BackgroundEffect.blurRegion: Region { item: wMusica; radius: Tema.raio }
                 Item {
                     id: caixa_musica
-                    x: jMusica.cheia || (jMusica.arrastando === false && jMusica.width >= tela.largura - 2) ? jMusica.pos.x : 0
-                    y: jMusica.cheia || (jMusica.arrastando === false && jMusica.width >= tela.largura - 2) ? jMusica.pos.y : 0
+                    x: jMusica.pos.x; y: jMusica.pos.y
                     width: 340; height: 186
                     ArrastaWidget { janela: jMusica; largura: tela.largura; altura: tela.altura; larguraW: 340; alturaW: 186 }
                     WidgetMusica { id: wMusica; anchors.fill: parent; gx: jMusica.pos.x; gy: jMusica.pos.y; tw: tela.largura; th: tela.altura }
@@ -141,24 +133,20 @@ ShellRoot {
                 id: jUso
                 screen: tela.modelData
                 readonly property string nome: "uso"
-                // enquanto arrasta, a janela cobre a tela toda (aí a posição do mouse é a da tela e o widget não pula)
-                property bool arrastando: false
-                readonly property bool cheia: arrastando && width >= tela.largura - 2
                 visible: tela.ehPrincipal && !!Estado.cfg.widgets.uso
-                anchors { top: true; left: true }
-                property point pos: Estado.posWidget(nome, tela.largura - 280 - Math.round(0.03 * (tela.largura - 280 - 16) + 8), Math.round(0.68 * (tela.altura - Tema.barh - 20 - 150 - 16) + 8))
-                margins { left: jUso.arrastando ? 0 : pos.x; top: jUso.arrastando ? 0 : pos.y }
+                // a janela cobre a tela toda, mas só recebe clique em cima do widget (máscara);
+                // arrastar só move o widget dentro dela, sem a janela mudar de tamanho: nada de pulo nem piscada
+                anchors { top: true; bottom: true; left: true; right: true }
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Bottom
                 WlrLayershell.namespace: "sug-widget"
-                implicitWidth: arrastando ? tela.largura : 280
-                implicitHeight: arrastando ? tela.altura : 150
                 color: "transparent"
+                mask: Region { item: caixa_uso }
+                property point pos: Estado.posWidget(nome, tela.largura - 280 - Math.round(0.03 * (tela.largura - 280 - 16) + 8), Math.round(0.68 * (tela.altura - Tema.barh - 20 - 150 - 16) + 8))
                 BackgroundEffect.blurRegion: Region { item: wUso; radius: Tema.raio }
                 Item {
                     id: caixa_uso
-                    x: jUso.cheia || (jUso.arrastando === false && jUso.width >= tela.largura - 2) ? jUso.pos.x : 0
-                    y: jUso.cheia || (jUso.arrastando === false && jUso.width >= tela.largura - 2) ? jUso.pos.y : 0
+                    x: jUso.pos.x; y: jUso.pos.y
                     width: 280; height: 150
                     ArrastaWidget { janela: jUso; largura: tela.largura; altura: tela.altura; larguraW: 280; alturaW: 150 }
                     WidgetUso { id: wUso; anchors.fill: parent; gx: jUso.pos.x; gy: jUso.pos.y; tw: tela.largura; th: tela.altura }
@@ -254,7 +242,7 @@ ShellRoot {
     PanelWindow {
         id: jDica
         screen: raiz.principal
-        visible: !!Estado.dica && !Estado.menuApp
+        visible: surgeDica.ativo
         anchors { bottom: true; left: true }
         readonly property real largura: raiz.principal ? raiz.principal.width : 1920
         margins {
@@ -268,6 +256,7 @@ ShellRoot {
         implicitHeight: dica.implicitHeight
         color: "transparent"
         BackgroundEffect.blurRegion: Region { item: dica; radius: Tema.raio * 0.9 }
+        Surge { id: surgeDica; alvo: dica; aberto: !!Estado.dica && !Estado.menuApp; desce: 8 }
         DicaApp {
             id: dica
             anchors.fill: parent
@@ -283,7 +272,7 @@ ShellRoot {
     PanelWindow {
         id: jMenuApp
         screen: raiz.principal
-        visible: !!Estado.menuApp
+        visible: surgeMenuApp.ativo
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
@@ -292,6 +281,7 @@ ShellRoot {
         color: "transparent"
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: Estado.menuApp = null }
         BackgroundEffect.blurRegion: Region { item: menuApp; radius: Tema.raio * 0.8 }
+        Surge { id: surgeMenuApp; alvo: menuApp; aberto: !!Estado.menuApp; desce: 10 }
         MenuApp {
             id: menuApp
             grupo: Estado.menuApp ? Estado.menuApp.grupo : null
@@ -311,7 +301,7 @@ ShellRoot {
     PanelWindow {
         id: jPainel
         screen: raiz.principal
-        visible: Estado.painel !== ""
+        visible: surgeRapido.ativo || surgeCentral.ativo
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
@@ -320,9 +310,11 @@ ShellRoot {
         color: "transparent"
         MouseArea { anchors.fill: parent; onClicked: Estado.painel = "" }
         BackgroundEffect.blurRegion: Region { item: Estado.painel === "rapidos" ? rapido : centralNotif; radius: Tema.raio * 1.1 }
+        Surge { id: surgeRapido; alvo: rapido; aberto: Estado.painel === "rapidos" }
+        Surge { id: surgeCentral; alvo: centralNotif; aberto: Estado.painel === "central" }
         PainelRapido {
             id: rapido
-            visible: Estado.painel === "rapidos"
+            visible: surgeRapido.ativo
             width: Math.min(380, jPainel.width - 20)
             height: implicitHeight
             x: jPainel.width - width - 10
@@ -332,7 +324,7 @@ ShellRoot {
         }
         PainelCentral {
             id: centralNotif
-            visible: Estado.painel === "central"
+            visible: surgeCentral.ativo
             width: Math.min(380, jPainel.width - 20)
             height: Math.min(820, jPainel.height - Tema.barh - 34)
             x: jPainel.width - width - 10
@@ -348,7 +340,7 @@ ShellRoot {
     PanelWindow {
         id: jArea
         screen: raiz.principal
-        visible: Estado.areaAberta
+        visible: surgeArea.ativo
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
@@ -357,6 +349,7 @@ ShellRoot {
         color: "transparent"
         MouseArea { anchors.fill: parent; onClicked: Estado.areaAberta = false }
         BackgroundEffect.blurRegion: Region { item: painelArea; radius: Tema.raio * 1.1 }
+        Surge { id: surgeArea; alvo: painelArea; aberto: Estado.areaAberta }
         AreaPainel {
             id: painelArea
             width: Math.min(380, jArea.width - 20)
@@ -398,6 +391,45 @@ ShellRoot {
             BackgroundEffect.blurRegion: Region { item: bloco }
             BlocoNotas { id: bloco; anchors.fill: parent; caminho: jNota.modelData.caminho; onFecharPedido: Estado.fecharNota(jNota.modelData.id) }
         }
+    }
+
+    // ---------- boas-vindas (primeiro uso) ----------
+    PanelWindow {
+        id: jBoasVindas
+        screen: raiz.principal
+        visible: surgeBV.ativo
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "sug-boas-vindas"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        color: "transparent"
+        Surge { id: surgeBV; alvo: boasVindas; aberto: Estado.carregou && !Estado.cfg.boasVindas; desce: 20 }
+        BoasVindas {
+            id: boasVindas
+            anchors.fill: parent
+            visible: surgeBV.ativo
+            onVisibleChanged: if (visible) { passo = 0; forceActiveFocus() }
+            onTerminou: Estado.ajustar({ boasVindas: true })
+        }
+    }
+
+    // ---------- proteção de tela ----------
+    Loader { id: ocioso; source: "Ocioso.qml"; onLoaded: item.minutos = Qt.binding(() => Estado.cfg.protecao) }
+    PanelWindow {
+        id: jProtecao
+        screen: raiz.principal
+        readonly property bool ligada: !!ocioso.item && ocioso.item.parado && Estado.cfg.protecao > 0 && !Estado.carrosselAberto
+        visible: ligada || saiProtecao.running
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "sug-protecao"
+        color: "transparent"
+        Protecao { id: protecao; anchors.fill: parent; opacity: 0 }
+        onLigadaChanged: { if (ligada) { saiProtecao.stop(); entraProtecao.restart() } else { entraProtecao.stop(); saiProtecao.restart() } }
+        NumberAnimation { id: entraProtecao; target: protecao; property: "opacity"; to: 1; duration: 1200 }
+        NumberAnimation { id: saiProtecao; target: protecao; property: "opacity"; to: 0; duration: 450 }
     }
 
     // ---------- notificações ----------

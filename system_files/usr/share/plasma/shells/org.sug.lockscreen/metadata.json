@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/Shell",
+    "KPlugin": {
+        "Authors": [{ "Name": "SUG" }],
+        "Description": "Tela de bloqueio do SUG",
+        "Id": "org.sug.lockscreen",
+        "License": "GPL-2.0+",
+        "Name": "SUG",
+        "Version": "0.10"
+    },
+    "X-Plasma-APIVersion": "2"
+}

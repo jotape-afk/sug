@@ -38,9 +38,12 @@ Singleton {
         posWidgets: ({}),
         naoPerturbe: false,
         luzNoturna: false,
+        protecao: 10,
+        boasVindas: false,
         trocarSozinho: 0, vidroNosProgramas: true
     })
     property var cfg: padrao
+    property bool carregou: false      // já leu os ajustes salvos (as boas-vindas esperam isso)
     function ajustar(o) {
         const n = Object.assign({}, cfg, o)
         cfg = n
@@ -111,7 +114,7 @@ Singleton {
     // ---- caminhos ----
     readonly property string casa: Quickshell.env("HOME") || "/tmp"
     readonly property string usuario: Quickshell.env("USER") || "você"
-    property string versao: "0.9"
+    property string versao: "0.10"
     FileView { id: arqVersao; path: "/usr/share/sug/versao"; blockLoading: true; printErrors: false; onLoaded: e.versao = text().trim() || e.versao }
     readonly property string pastaConf: (Quickshell.env("XDG_CONFIG_HOME") || casa + "/.config") + "/sug"
 
@@ -138,6 +141,8 @@ Singleton {
         cartao = rect || Qt.rect(0, 0, 0, 0)
         wallImagem = caminho
         salvar()
+        // a tela de bloqueio usa o mesmo wallpaper
+        rodar(["sh", "-c", 'kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.kde.image && kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "$1"', "sug", "file://" + caminho])
     }
     function passo(d, x, y) {
         if (!walls.length) return
@@ -359,6 +364,7 @@ Singleton {
     Component.onCompleted: {
         Quickshell.execDetached(["mkdir", "-p", e.pastaConf])
         carregar()
+        carregou = true
         docs.running = true
         try { copias = JSON.parse(arqArea.text() || "[]") } catch (x) { copias = [] }
         recarregarWalls()

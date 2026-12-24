@@ -23,6 +23,14 @@ A partir da 0.5 o SUG tem uma **sessão própria**, chamada **SUG**, na tela de 
 - Se a interface do SUG travar várias vezes seguidas, a do KDE sobe sozinha no lugar. `sug interface` reinicia a do SUG.
 - Os arquivos da interface ficam em `/usr/share/sug/shell`. Pra mexer, copie a pasta pra `~/.config/sug/shell`.
 
+## Novidades da 0.10
+
+- **Tela de bloqueio do SUG**: wallpaper desfocado, relógio grande, data e senha no estilo do protótipo. Se der qualquer erro, o KDE mostra a tela de bloqueio dele (ninguém fica trancado pra fora). Teste sem bloquear: `/usr/libexec/kscreenlocker_greet --testing --shell org.sug.lockscreen`
+- **Tela de login do SUG** (quando a imagem usa o SDDM): relógio, você, senha, escolha da sessão (SUG ou Plasma) e energia. Pra voltar à do KDE: troque `sug` por `breeze` em `/etc/sddm.conf.d/zz-sug.conf`.
+- **Boas-vindas** no primeiro uso (estilo, wallpaper e ícones). Dá pra ver de novo em Ajustes > Sobre.
+- **Proteção de tela**: wallpaper andando devagar com o relógio. Tempo em Ajustes > Aparência.
+- **Mais suave**: os apps da barra deslizam ao reordenar e ao abrir/fechar, os widgets não piscam mais ao arrastar, e os painéis entram e saem com animação.
+
 ## Novidades da 0.6
 
 - **Janelas de vidro**: borda de janela própria (barra de título de vidro com desfoque de verdade, botões do protótipo), que muda de cor junto com o wallpaper.
@@ -66,7 +74,6 @@ O próprio KDE já faz várias coisas do protótipo:
 
 - layouts ao passar o mouse no maximizar. Por enquanto, o editor de blocos do KDE fica em **Meta+Shift+T**, e dá pra arrastar segurando **Shift**
 - vidro nas janelas, o estilo Anos 2000 completo e os 5 estilos de ícones
-- tela de boas-vindas e proteção de tela
 - WinBoat (programas do Windows em janela, sem reiniciar)
 - aviso de "esse jogo só roda no Windows" e modo jogo
 

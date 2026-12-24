@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=SUG
+Description=Tela de login do SUG
+Author=SUG
+Type=sddm-theme
+Version=0.10
+Website=https://github.com/jotape-afk/sug
+MainScript=Main.qml
+ConfigFile=theme.conf
+QtVersion=6

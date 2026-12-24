@@ -39,6 +39,16 @@ rpm -q quickshell
 # versão sem a linha do desfoque de verdade, pra Quickshell antigo
 sed '/BackgroundEffect/d' /usr/share/sug/shell/shell.qml > /usr/share/sug/shell/shell-sem-desfoque.qml
 fc-cache -f /usr/share/fonts/sug
+
+# Tela de login: o tema SUG só vale se a imagem usa o SDDM (o Plasma Login Manager não aceita temas)
+if [ -x /usr/bin/sddm-greeter-qt6 ] || [ -x /usr/bin/sddm-greeter ]; then
+    echo "SUG: SDDM encontrado, usando o tema de login do SUG"
+    if [ -f /etc/sddm.conf ] && grep -q '^Current=' /etc/sddm.conf; then sed -i 's/^Current=.*/Current=sug/' /etc/sddm.conf; fi
+    grep -rh '^Current=' /etc/sddm.conf /etc/sddm.conf.d/ /usr/lib/sddm/sddm.conf.d/ 2>/dev/null || true
+else
+    echo "SUG: sem SDDM (gerenciador de login: $(ls /usr/lib/systemd/system/ | grep -E 'sddm|plasmalogin|gdm' | tr '\n' ' ')), tema de login não se aplica"
+    rm -f /etc/sddm.conf.d/zz-sug.conf
+fi
 systemctl --global enable sug-shell.service
 
 ### 2d. Janelas de vidro (0.6): borda de janela própria (Aurorae) e tema Kvantum pros programas do KDE.

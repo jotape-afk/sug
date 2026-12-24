@@ -4,5 +4,6 @@ Description=Interface reserva (KDE) caso a do SUG falhe
 PartOf=graphical-session.target
 
 [Service]
+Environment=PLASMA_DEFAULT_SHELL=org.kde.plasma.desktop
 ExecStart=/usr/bin/plasmashell --no-respawn
 Slice=session.slice

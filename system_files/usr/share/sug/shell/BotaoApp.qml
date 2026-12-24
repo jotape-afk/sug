@@ -17,10 +17,18 @@ Item {
     signal entrou()
     signal saiu()
     property bool reordenavel: false
-    signal soltou(real dx)              // arrastou pro lado e soltou (dx = quanto andou)
-    property real arrasto: 0
-    z: arrasto !== 0 ? 10 : 0
-    transform: Translate { x: b.arrasto }
+    signal arrastou(real dx)            // está sendo arrastado pro lado
+    signal soltou(real dx)              // soltou depois de arrastar
+    property real arrasto: 0            // quanto este ícone foi arrastado
+    property real desloc: 0             // quanto ele abre espaço pra outro que está sendo arrastado
+    property bool animarDesloc: true
+    property bool assentando: false
+    function assentar(x) { assentando = true; arrasto = x }
+    function zerar() { assentando = false; arrasto = 0 }
+    Behavior on desloc { enabled: b.animarDesloc; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    Behavior on arrasto { enabled: b.assentando; NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+    z: arrasto !== 0 || ma.movendo ? 10 : 0
+    transform: Translate { x: b.arrasto + b.desloc }
     width: 44; height: 44
 
     Rectangle {
@@ -71,13 +79,13 @@ Item {
             if (!pressed || !b.reordenavel || !(m.buttons & Qt.LeftButton)) return
             const dx = m.x - x0
             if (!movendo && Math.abs(dx) > 8) { movendo = true; b.saiu() }
-            if (movendo) b.arrasto = dx
+            if (movendo) { b.assentando = false; b.arrasto = dx; b.arrastou(dx) }
         }
         onReleased: (m) => {
-            if (movendo) { const dx = b.arrasto; b.arrasto = 0; movendo = false; b.soltou(dx) }
+            if (movendo) { movendo = false; b.soltou(b.arrasto) }
         }
         onClicked: (m) => {
-            if (movendo) return
+            if (b.arrasto !== 0) return
             if (m.button === Qt.MiddleButton) b.fechar()
             else if (m.button === Qt.RightButton) b.menu()
             else b.clicado()

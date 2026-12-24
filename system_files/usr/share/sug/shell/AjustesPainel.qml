@@ -213,6 +213,11 @@ Item {
                 Seg { opcoes: [[0.6, "Rápidas"], [1, "Normais"], [1.6, "Lentas"]]; valor: aj.c.velocidade; onEscolheu: (v) => Estado.ajustar({ velocidade: v }) }
             }
             Secao {
+                titulo: "Proteção de tela"
+                Seg { opcoes: [[0, "Nunca"], [5, "5 min"], [10, "10 min"], [20, "20 min"], [30, "30 min"]]; valor: aj.c.protecao; onEscolheu: (v) => Estado.ajustar({ protecao: v }) }
+                Texto { texto: "Depois desse tempo parado, aparece o relógio sobre o wallpaper. Vídeo e jogo em tela cheia não ativam." }
+            }
+            Secao {
                 titulo: "Widgets na área de trabalho"
                 Row {
                     spacing: 8
@@ -414,6 +419,7 @@ Item {
             Row {
                 spacing: 8
                 Botao { texto: "Procurar atualizações"; destaque: true; implicitHeight: 34; onClicado: Estado.rodar(["konsole", "--hold", "-e", "sug", "atualizar"]) }
+                Botao { texto: "Ver as boas-vindas"; implicitHeight: 34; border.width: 1; border.color: Tema.linha; onClicado: { Estado.ajustesAberto = false; Estado.ajustar({ boasVindas: false }) } }
                 Botao { texto: "Diagnóstico"; implicitHeight: 34; border.width: 1; border.color: Tema.linha; onClicado: Estado.rodar(["konsole", "--hold", "-e", "sug", "diagnostico"]) }
             }
         }
