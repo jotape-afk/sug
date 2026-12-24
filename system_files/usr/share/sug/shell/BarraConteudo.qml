@@ -14,7 +14,30 @@ Item {
 
     readonly property bool colada: Estado.cfg.barra === "colada"
     readonly property real raioBarra: colada ? 0 : Tema.raio * 1.15
-    Vidro { visible: !Tema.y2k; anchors.fill: parent; raio: barra.raioBarra; gx: barra.gx; gy: barra.gy; tw: barra.telaW; th: barra.telaH }
+    // formato "Ilhas": em vez de uma barra inteira, três pedaços de vidro (medidores, apps e bandeja)
+    readonly property bool ilhas: Estado.cfg.barra === "ilhas" && !Tema.y2k
+    property alias ilhaEsq: ilhaEsq
+    property alias ilhaMeio: ilhaMeio
+    property alias ilhaDir: ilhaDir
+    Vidro { visible: !Tema.y2k && !barra.ilhas; anchors.fill: parent; raio: barra.raioBarra; gx: barra.gx; gy: barra.gy; tw: barra.telaW; th: barra.telaH }
+    Item {
+        id: ilhaEsq
+        visible: barra.ilhas && medidores.visible
+        x: medidores.x - 14; y: 0; width: medidores.width + 28; height: parent.height
+        Vidro { anchors.fill: parent; raio: barra.raioBarra; gx: barra.gx + ilhaEsq.x; gy: barra.gy; tw: barra.telaW; th: barra.telaH }
+    }
+    Item {
+        id: ilhaMeio
+        visible: barra.ilhas
+        x: apps.x - 4; y: 0; width: apps.width + 8; height: parent.height
+        Vidro { anchors.fill: parent; raio: barra.raioBarra; gx: barra.gx + ilhaMeio.x; gy: barra.gy; tw: barra.telaW; th: barra.telaH }
+    }
+    Item {
+        id: ilhaDir
+        visible: barra.ilhas
+        x: areaBandeja.x - 4; y: 0; width: areaBandeja.width + 8; height: parent.height
+        Vidro { anchors.fill: parent; raio: barra.raioBarra; gx: barra.gx + ilhaDir.x; gy: barra.gy; tw: barra.telaW; th: barra.telaH }
+    }
     // Anos 2000: barra de plástico brilhante da cor do tema
     Rectangle {
         visible: Tema.y2k

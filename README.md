@@ -23,6 +23,17 @@ A partir da 0.5 o SUG tem uma **sessão própria**, chamada **SUG**, na tela de 
 - Se a interface do SUG travar várias vezes seguidas, a do KDE sobe sozinha no lugar. `sug interface` reinicia a do SUG.
 - Os arquivos da interface ficam em `/usr/share/sug/shell`. Pra mexer, copie a pasta pra `~/.config/sug/shell`.
 
+## Novidades da 0.13
+
+- **Arquivos** (explorador do SUG): voltar/avançar/subir, caminho clicável, pesquisa, barra de ações (nova pasta, recortar, copiar, colar, renomear, excluir, classificar), favoritos, discos e lixeira na lateral, ícones ou detalhes e painel de prévia. Vira o padrão pra abrir pastas.
+- **Imagens** (visualizador do SUG): a foto grande, setas pra passar as da mesma pasta, zoom na roda do mouse e "Usar como wallpaper". Vira o padrão pra abrir fotos.
+- **Gerenciador de tarefas do SUG** (Ctrl+Shift+Esc ou clique nos medidores da barra): gráficos de processador, placa de vídeo e memória e a lista dos seus programas com "Finalizar tarefa".
+- **Terminal** no estilo do protótipo: o Konsole ganha o perfil "SUG" (vidro na cor do painel, cor do tema, fonte M PLUS 1 Code).
+- **Ícones da área de trabalho arrastáveis**: mude de lugar; solte numa pasta pra mover, na Lixeira pra apagar. Ctrl+C/X/V também.
+- **Widget de nota** (Ajustes > Aparência > Widgets).
+- **Barra em ilhas** (Ajustes > Barra > Formato).
+- **Sons da interface**: menu, painéis, notificações e lixeira, no estilo suave ou Anos 2000. Liga/desliga em Ajustes > Aparência.
+
 ## Novidades da 0.12
 
 - **Alt+Tab do SUG**: a tela escurece um pouco e as janelas aparecem em grade, com ícone, nome e miniatura de verdade. A escolhida fica com a borda na cor do tema; passar o mouse mostra o botão de fechar. Setas também andam.

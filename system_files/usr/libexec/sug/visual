@@ -354,6 +354,38 @@ def alttab(o):
     with open(tmp, "w") as f: f.write("\n".join(linhas))
     os.replace(tmp, os.path.join(pasta, "alttab.qml"))
 
+def konsole(o):
+    """Terminal (Konsole) no estilo do protótipo: fundo de vidro na cor do painel, cor do tema, fonte M PLUS 1 Code."""
+    claro = bool(o.get("claro"))
+    def rgb(h):
+        h = str(h).lstrip("#")[:6]
+        try: return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+        except ValueError: return (134, 191, 224)
+    def mist(a, b, f): return tuple(round(x * f + y * (1 - f)) for x, y in zip(a, b))
+    acc, pnl = rgb(o.get("acc", "#86bfe0")), rgb(o.get("pnl", "#10181f"))
+    ink = (20, 32, 42) if claro else (243, 247, 250)
+    fundo = mist(pnl, (255, 255, 255), 0.12) if claro else pnl
+    cores = [(40, 44, 52), (229, 92, 92), (126, 211, 125), (240, 196, 92), acc, (199, 146, 234), mist(acc, (255, 255, 255), 0.7), (210, 216, 222)]
+    linhas = ["[General]", "Description=SUG", "Opacity=%.2f" % (1.0 if o.get("estilo") == "solido" else max(0.55, min(1.0, float(o.get("pa", 0.66)) + 0.14))),
+              "Blur=true", "Wallpaper=", "", "[Background]", "Color=%d,%d,%d" % fundo, "", "[BackgroundIntense]", "Color=%d,%d,%d" % fundo, "",
+              "[Foreground]", "Color=%d,%d,%d" % ink, "", "[ForegroundIntense]", "Color=%d,%d,%d" % ink, "Bold=true", ""]
+    for i, c in enumerate(cores):
+        linhas += ["[Color%d]" % i, "Color=%d,%d,%d" % c, "", "[Color%dIntense]" % i, "Color=%d,%d,%d" % mist(c, (255, 255, 255), 0.8), ""]
+    pasta = os.path.join(os.path.expanduser("~"), ".local/share/konsole")
+    os.makedirs(pasta, exist_ok=True)
+    open(os.path.join(pasta, "SUG.colorscheme"), "w").write("\n".join(linhas))
+    perfil = os.path.join(pasta, "SUG.profile")
+    if not os.path.exists(perfil):
+        open(perfil, "w").write("[Appearance]\nColorScheme=SUG\nFont=M PLUS 1 Code,11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1\n\n"
+                                "[General]\nName=SUG\nParent=FALLBACK/\nTerminalMargin=14\nTerminalCenter=false\n\n"
+                                "[Scrolling]\nScrollBarPosition=2\n\n[Cursor Options]\nCursorShape=1\n")
+    # perfil padrão do Konsole: o do SUG (sem mexer se a pessoa escolheu outro)
+    atual = subprocess.run(["kreadconfig6", "--file", "konsolerc", "--group", "Desktop Entry", "--key", "DefaultProfile"], capture_output=True, text=True).stdout.strip()
+    if not atual:
+        subprocess.run(["kwriteconfig6", "--file", "konsolerc", "--group", "Desktop Entry", "--key", "DefaultProfile", "SUG.profile"])
+        subprocess.run(["kwriteconfig6", "--file", "konsolerc", "--group", "MainWindow", "--key", "MenuBar", "Disabled"])
+        subprocess.run(["kwriteconfig6", "--file", "konsolerc", "--group", "TabBar", "--key", "TabBarVisibility", "ShowTabBarWhenNeeded"])
+
 def main():
     a = sys.argv[1:]
     o = json.loads(a[0]) if a and a[0].startswith("{") else {}
@@ -366,6 +398,9 @@ def main():
     decoracao(o, pasta)
     try: alttab(o)
     except Exception as e: print("alttab:", e, file=sys.stderr)
+    if "--sem-aplicar" not in a:
+        try: konsole(o)
+        except Exception as e: print("konsole:", e, file=sys.stderr)
     if "--so-borda" in a:
         return
     kv = o.get("kvantum", True)

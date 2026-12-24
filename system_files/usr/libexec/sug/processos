@@ -1,0 +1,39 @@
+#!/usr/bin/python3
+# Lista os processos da pessoa pro gerenciador de tarefas do SUG: uso de processador (medido em meio segundo),
+# memória e nome. Saída: JSON. Uso: processos [kill PID]
+import json, os, sys, time, pwd
+if len(sys.argv) > 2 and sys.argv[1] == "kill":
+    try: os.kill(int(sys.argv[2]), 15)
+    except Exception as e: print(e, file=sys.stderr); sys.exit(1)
+    sys.exit(0)
+eu = os.getuid()
+pag = os.sysconf("SC_PAGE_SIZE")
+tick = os.sysconf("SC_CLK_TCK")
+ncpu = os.cpu_count() or 1
+def ler():
+    r = {}
+    for p in os.listdir("/proc"):
+        if not p.isdigit(): continue
+        try:
+            if os.stat("/proc/" + p).st_uid != eu: continue
+            s = open("/proc/%s/stat" % p).read()
+            nome = s[s.index("(") + 1:s.rindex(")")]
+            c = s[s.rindex(")") + 2:].split()
+            r[int(p)] = (nome, int(c[11]) + int(c[12]), int(c[21]) * pag)
+        except Exception:
+            pass
+    return r
+a = ler(); t0 = time.time(); time.sleep(0.5); b = ler(); dt = time.time() - t0
+L = []
+for pid, (nome, cpu, rss) in b.items():
+    if rss == 0: continue
+    antes = a.get(pid, (nome, cpu, rss))[1]
+    try:
+        cmd = open("/proc/%d/cmdline" % pid, "rb").read().split(b"\0")[0].decode("utf-8", "replace")
+        base = os.path.basename(cmd) if cmd else nome
+    except Exception:
+        base = nome
+    if len(base) < len(nome) or not base: base = nome
+    L.append({"pid": pid, "nome": base[:60], "cpu": round(max(0, (cpu - antes) / tick / dt * 100 / ncpu), 1), "mem": rss})
+L.sort(key=lambda x: (-x["cpu"], -x["mem"]))
+print(json.dumps(L[:120], ensure_ascii=False))

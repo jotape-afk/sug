@@ -17,7 +17,8 @@ FocusScope {
     readonly property int folga: 4
     readonly property int margem: 14
     readonly property int linhas: Math.max(1, Math.floor((height - fundoBarra - margem * 2 + folga) / (celH + folga)))
-    property var lista: []            // [{cam, nome, tipo, ext}]
+    property var lista: []            // [{cam, nome, tipo, ext, cel: [coluna, linha]}]
+    readonly property int colunas: Math.max(1, Math.floor((width - margem * 2 + folga) / (celW + folga)))
     readonly property int total: lista.length
 
     property var sel: ({})            // caminho -> true
@@ -39,6 +40,7 @@ FocusScope {
             const dir = arquivos.get(k, "fileIsDir"), ext = dir ? "" : (arquivos.get(k, "fileSuffix") || "")
             L.push({ cam: arquivos.get(k, "filePath"), nome: arquivos.get(k, "fileName"), tipo: tipoDe(dir, ext), ext: ext })
         }
+        posicionar(L)
         lista = L
         // tira da seleção o que sumiu
         const s = {}; let mudou = false
@@ -47,6 +49,65 @@ FocusScope {
         if (ancora >= L.length) ancora = L.length - 1
     }
     Timer { id: relerT; interval: 60; onTriggered: mesa.reler() }
+    onLinhasChanged: relerT.restart()
+    onColunasChanged: relerT.restart()
+
+    // ---- lugar de cada ícone: quem foi arrastado fica onde soltou; o resto enche as vagas por coluna ----
+    function chaveIcone(it) { return it.cam.indexOf("sug:") === 0 ? it.cam : it.nome }
+    function posicionar(L) {
+        const salvo = Estado.cfg.posIcones || {}, ocupado = {}
+        const livre = (c, r) => !ocupado[c + "," + r]
+        L.forEach(it => {
+            const p = salvo[chaveIcone(it)]
+            if (p && p[0] < colunas && p[1] < linhas && livre(p[0], p[1])) { it.cel = [p[0], p[1]]; ocupado[p[0] + "," + p[1]] = true }
+        })
+        let k = 0
+        L.forEach(it => {
+            if (it.cel) return
+            while (!livre(Math.floor(k / linhas), k % linhas)) k++
+            it.cel = [Math.floor(k / linhas), k % linhas]; ocupado[it.cel[0] + "," + it.cel[1]] = true
+        })
+    }
+    function celulaEm(x, y) {
+        return [Math.max(0, Math.min(colunas - 1, Math.round((x - margem - celW / 2) / (celW + folga)))),
+                Math.max(0, Math.min(linhas - 1, Math.round((y - margem - celH / 2) / (celH + folga))))]
+    }
+    function itemNaCelula(c, r) { return lista.findIndex(it => it.cel && it.cel[0] === c && it.cel[1] === r) }
+
+    // ---- arrastar ícones ----
+    property bool arrastando: false
+    property real arrDx: 0
+    property real arrDy: 0
+    property int alvoSolta: -1          // pasta ou lixeira embaixo do mouse
+    function soltar(i, px, py) {
+        const destino = alvoSolta
+        arrastando = false; arrDx = 0; arrDy = 0; alvoSolta = -1
+        const L = selecionados()
+        if (destino >= 0) {
+            const alvo = lista[destino], movidos = L.filter(c => c.indexOf("sug:") !== 0 && c !== alvo.cam)
+            if (!movidos.length) return
+            if (alvo.tipo === "lixeira") { paraLixeira(); return }
+            if (alvo.tipo === "pasta") { Estado.rodar(["mv", "-n", "--"].concat(movidos).concat([alvo.cam + "/"])); selecionar([]); return }
+            return
+        }
+        // muda de lugar: o ícone pego vai pra célula do mouse; os outros selecionados mantêm a distância
+        const base = lista[i].cel, novo = celulaEm(px, py), dc = novo[0] - base[0], dr = novo[1] - base[1]
+        if (!dc && !dr) return
+        // guarda o lugar de todos, pra que os outros ícones não andem quando um sai do lugar
+        const salvo = {}, ocupado = {}
+        lista.forEach(it => { salvo[chaveIcone(it)] = [it.cel[0], it.cel[1]]; if (!sel[it.cam]) ocupado[it.cel[0] + "," + it.cel[1]] = true })
+        lista.filter(it => sel[it.cam]).forEach(it => {
+            let c = Math.max(0, Math.min(colunas - 1, it.cel[0] + dc)), r = Math.max(0, Math.min(linhas - 1, it.cel[1] + dr))
+            // célula ocupada: procura a próxima vaga descendo pela coluna
+            let n = 0
+            while (ocupado[c + "," + r] && n++ < colunas * linhas) { r++; if (r >= linhas) { r = 0; c = (c + 1) % colunas } }
+            ocupado[c + "," + r] = true
+            salvo[chaveIcone(it)] = [c, r]
+        })
+        Estado.ajustar({ posIcones: salvo })
+        reler()
+    }
+    Connections { target: Estado; function onCfgChanged() { relerT.restart() } }
     Connections {
         target: arquivos
         function onCountChanged() { relerT.restart() }
@@ -60,7 +121,10 @@ FocusScope {
 
     function caminho(i) { return lista[i] ? lista[i].cam : "" }
     function nome(i) { return lista[i] ? lista[i].nome : "" }
-    function celula(i) { return Qt.point(margem + Math.floor(i / linhas) * (celW + folga), margem + (i % linhas) * (celH + folga)) }
+    function celula(i) {
+        const c = lista[i] && lista[i].cel ? lista[i].cel : [Math.floor(i / linhas), i % linhas]
+        return Qt.point(margem + c[0] * (celW + folga), margem + c[1] * (celH + folga))
+    }
     function selecionados() { return Object.keys(sel) }
     function selecionar(lista, i) { const s = {}; lista.forEach(c => s[c] = true); sel = s; if (i !== undefined) ancora = i }
     function alternar(i) { const s = Object.assign({}, sel), c = caminho(i); if (s[c]) delete s[c]; else s[c] = true; sel = s; ancora = i }
@@ -72,15 +136,16 @@ FocusScope {
     function todos() { const L = []; for (let k = 0; k < total; k++) L.push(caminho(k)); selecionar(L) }
 
     function abrir(c) {
-        if (c === "sug:pc") Estado.rodar(["sh", "-c", 'dolphin --new-window "$HOME" || xdg-open "$HOME"'])
-        else if (c === "sug:lixeira") Estado.rodar(["sh", "-c", 'dolphin --new-window trash:/ || kioclient exec trash:/'])
-        else Estado.rodar(["sh", "-c", 'kioclient exec "$1" || xdg-open "$1"', "sug", c])
+        if (c === "sug:pc" || c === "sug:lixeira") { Estado.abrirExplorador(c); return }
+        const it = lista.find(x => x.cam === c)
+        Estado.abrirArquivo(c, it && it.tipo === "pasta")
     }
     function abrirSelecionados() { selecionados().slice(0, 6).forEach(abrir) }
     function paraLixeira() {
         const L = selecionados().filter(c => c.indexOf("sug:") !== 0)
         if (!L.length) return
         Estado.rodar(["sh", "-c", 'gio trash -- "$@" || kioclient move "$@" trash:/', "sug"].concat(L))
+        Estado.som("lixeira")
         selecionar([])
     }
     function esvaziarLixeira() { Estado.rodar(["sh", "-c", 'gio trash --empty || kioclient exec trash:/']) }
@@ -165,14 +230,19 @@ FocusScope {
             readonly property string ext: modelData.ext
             readonly property bool marcado: mesa.sel[cam] === true
             readonly property point p: mesa.celula(index)
-            x: p.x; y: p.y
+            readonly property bool movendo: mesa.arrastando && marcado
+            x: p.x + (movendo ? mesa.arrDx : 0); y: p.y + (movendo ? mesa.arrDy : 0)
+            z: movendo ? 5 : 0
+            opacity: movendo ? 0.75 : 1
+            Behavior on x { enabled: !it.movendo; NumberAnimation { duration: 200 * Tema.velocidade; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: !it.movendo; NumberAnimation { duration: 200 * Tema.velocidade; easing.type: Easing.OutCubic } }
             width: mesa.celW; height: mesa.celH
             Component.onCompleted: if (cam === mesa.renomearQuandoAparecer) { mesa.renomearQuandoAparecer = ""; mesa.selecionar([cam], index); mesa.renomeando = cam }
 
             Rectangle {
                 anchors.fill: parent
                 radius: Tema.raio * 0.6
-                color: it.marcado ? (Tema.y2k ? Qt.rgba(Tema.acc.r, Tema.acc.g, Tema.acc.b, 0.7) : Qt.rgba(Tema.acc.r, Tema.acc.g, Tema.acc.b, 0.26))
+                color: mesa.alvoSolta === it.index ? Qt.rgba(Tema.acc.r, Tema.acc.g, Tema.acc.b, 0.4) : it.marcado ? (Tema.y2k ? Qt.rgba(Tema.acc.r, Tema.acc.g, Tema.acc.b, 0.7) : Qt.rgba(Tema.acc.r, Tema.acc.g, Tema.acc.b, 0.26))
                                   : area.containsMouse ? Tema.hov : "transparent"
                 border.width: 1
                 border.color: it.marcado ? (Tema.y2k ? Qt.rgba(0, 0, 0, 0.25) : Qt.rgba(Tema.acc.r, Tema.acc.g, Tema.acc.b, 0.5)) : "transparent"
@@ -244,12 +314,39 @@ FocusScope {
                         if (!it.marcado) mesa.selecionar([it.cam], it.index)
                         const g = mapToItem(mesa, m.x, m.y); mesa.menuItem(g.x, g.y); return
                     }
+                    ini = Qt.point(m.x, m.y); moveu = false; arrastou = false
                     if (m.modifiers & Qt.ControlModifier) mesa.alternar(it.index)
                     else if ((m.modifiers & Qt.ShiftModifier) && mesa.ancora >= 0) mesa.intervalo(it.index)
                     else if (!it.marcado) mesa.selecionar([it.cam], it.index)
                     else mesa.ancora = it.index
                 }
-                onClicked: (m) => { if (m.button === Qt.LeftButton && !(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) mesa.selecionar([it.cam], it.index) }
+                property point ini
+                property bool moveu: false
+                property bool arrastou: false
+                onPositionChanged: (m) => {
+                    if (!(m.buttons & Qt.LeftButton)) return
+                    const g = mapToItem(mesa, m.x, m.y)
+                    if (!moveu) {
+                        if (Math.abs(m.x - ini.x) + Math.abs(m.y - ini.y) < 6) return
+                        moveu = true; mesa.arrastando = true
+                    }
+                    const o = mapToItem(mesa, ini.x, ini.y)
+                    mesa.arrDx = g.x - o.x; mesa.arrDy = g.y - o.y
+                    // pasta ou lixeira embaixo do mouse (que não esteja sendo arrastada)
+                    const c = mesa.celulaEm(g.x, g.y), k = mesa.itemNaCelula(c[0], c[1])
+                    const q = k >= 0 ? mesa.lista[k] : null, p = k >= 0 ? mesa.celula(k) : null
+                    const dentro = p && g.x >= p.x && g.x <= p.x + mesa.celW && g.y >= p.y && g.y <= p.y + mesa.celH
+                    mesa.alvoSolta = dentro && q && !mesa.sel[q.cam] && (q.tipo === "pasta" || q.tipo === "lixeira") ? k : -1
+                }
+                onReleased: (m) => {
+                    if (!moveu) return
+                    moveu = false; arrastou = true
+                    const g = mapToItem(mesa, m.x, m.y), o = mapToItem(mesa, ini.x, ini.y)
+                    // a célula de destino é a do ícone pego, deslocado pelo arrasto
+                    const p = mesa.celula(it.index)
+                    mesa.soltar(it.index, p.x + mesa.celW / 2 + (g.x - o.x), p.y + mesa.celH / 2 + (g.y - o.y))
+                }
+                onClicked: (m) => { if (arrastou) { arrastou = false; return } if (m.button === Qt.LeftButton && !(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) mesa.selecionar([it.cam], it.index) }
                 onDoubleClicked: (m) => { if (m.button === Qt.LeftButton) mesa.abrir(it.cam) }
             }
         }
@@ -269,7 +366,11 @@ FocusScope {
     Keys.onPressed: (e) => {
         if (mesa.renomeando) return
         const ctrl = e.modifiers & Qt.ControlModifier
+        const reais = selecionados().filter(c => c.indexOf("sug:") !== 0)
         if (ctrl && e.key === Qt.Key_A) todos()
+        else if (ctrl && e.key === Qt.Key_C && reais.length) Estado.copiarArquivos(reais, false)
+        else if (ctrl && e.key === Qt.Key_X && reais.length) Estado.copiarArquivos(reais, true)
+        else if (ctrl && e.key === Qt.Key_V) Estado.colarArquivos(Estado.pastaMesa)
         else if (e.key === Qt.Key_Delete) paraLixeira()
         else if (e.key === Qt.Key_F2) renomear()
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) abrirSelecionados()

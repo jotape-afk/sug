@@ -213,6 +213,15 @@ Item {
                 Seg { opcoes: [[0.6, "Rápidas"], [1, "Normais"], [1.6, "Lentas"]]; valor: aj.c.velocidade; onEscolheu: (v) => Estado.ajustar({ velocidade: v }) }
             }
             Secao {
+                titulo: "Sons do sistema"
+                Row {
+                    spacing: 10
+                    Seg { opcoes: [[true, "Ligados"], [false, "Desligados"]]; valor: aj.c.sons !== false; onEscolheu: (v) => Estado.ajustar({ sons: v }) }
+                    Botao { texto: "Ouvir a abertura"; implicitHeight: 34; border.width: 1; border.color: Tema.linha; onClicado: Estado.som("abertura", true) }
+                }
+                Texto { texto: "No estilo Anos 2000 os sons ficam mais brilhantes, no clima de console antigo." }
+            }
+            Secao {
                 titulo: "Proteção de tela"
                 Seg { opcoes: [[0, "Nunca"], [5, "5 min"], [10, "10 min"], [20, "20 min"], [30, "30 min"]]; valor: aj.c.protecao; onEscolheu: (v) => Estado.ajustar({ protecao: v }) }
                 Texto { texto: "Depois desse tempo parado, aparece o relógio sobre o wallpaper. Vídeo e jogo em tela cheia não ativam." }
@@ -222,7 +231,7 @@ Item {
                 Row {
                     spacing: 8
                     Repeater {
-                        model: [["relogio", "Relógio"], ["musica", "Música"], ["uso", "Uso do PC"]]
+                        model: [["relogio", "Relógio"], ["musica", "Música"], ["uso", "Uso do PC"], ["nota", "Nota"]]
                         delegate: Botao {
                             required property var modelData
                             readonly property bool on: !!aj.c.widgets[modelData[0]]
@@ -335,7 +344,7 @@ Item {
         Column {
             spacing: 22
             Titulo { texto: "Barra" }
-            Secao { titulo: "Formato"; Seg { opcoes: [["flutuante", "Flutuante"], ["colada", "Colada embaixo"]]; valor: aj.c.barra; onEscolheu: (v) => Estado.ajustar({ barra: v }) } }
+            Secao { titulo: "Formato"; Seg { opcoes: [["flutuante", "Flutuante"], ["ilhas", "Ilhas"], ["colada", "Colada embaixo"]]; valor: aj.c.barra; onEscolheu: (v) => Estado.ajustar({ barra: v }) } }
             Secao { titulo: "Ícones"; Seg { opcoes: [["centro", "No centro"], ["esquerda", "Na esquerda"]]; valor: aj.c.alinhar; onEscolheu: (v) => Estado.ajustar({ alinhar: v }) } }
             Secao { Faixa { rotulo: "Altura"; de: 44; ate: 68; passo: 2; valor: aj.c.altura; sufixo: " px"; onMudou: (v) => Estado.ajustar({ altura: v }) } }
             Secao { titulo: "Mostrar"; Seg { opcoes: [[true, "Com medidores"], [false, "Sem medidores"]]; valor: aj.c.medidores; onEscolheu: (v) => Estado.ajustar({ medidores: v }) } }

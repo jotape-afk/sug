@@ -8,10 +8,13 @@ Item {
     property real tw: 1920
     property real th: 1080
     signal novaPasta()
+    signal colar()
+    property bool temColar: false
     signal novoTexto()
     property var itens: [
         ["Nova pasta", "plus", () => m.novaPasta()],
         ["Novo texto", "ren", () => m.novoTexto()],
+        ["Colar", "paste", () => m.colar(), m.temColar],
         ["Trocar wallpaper", "img", () => Estado.carrosselAberto = true],
         ["Próximo wallpaper", "fwd", () => Estado.passo(1, (m.x + 20) / m.tw, (m.y + 20) / m.th)],
         ["Mosaico", "tile", () => Estado.atalhoKwin("SUG Mosaico")],

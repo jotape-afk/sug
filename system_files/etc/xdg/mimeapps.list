@@ -1,2 +1,12 @@
 [Default Applications]
 text/plain=sug-notas.desktop
+inode/directory=sug-arquivos.desktop;org.kde.dolphin.desktop
+image/png=sug-imagens.desktop
+image/jpeg=sug-imagens.desktop
+image/webp=sug-imagens.desktop
+image/gif=sug-imagens.desktop
+image/bmp=sug-imagens.desktop
+image/avif=sug-imagens.desktop
+
+[Added Associations]
+inode/directory=sug-arquivos.desktop;org.kde.dolphin.desktop

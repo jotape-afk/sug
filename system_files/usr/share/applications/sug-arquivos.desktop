@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Arquivos
+GenericName=Explorador de arquivos
+Comment=Suas pastas e arquivos, no visual do SUG
+Icon=system-file-manager
+Exec=sug-shell-cmd arquivos %u
+MimeType=inode/directory;
+Categories=System;FileManager;
+Keywords=arquivos;pastas;explorador;files;dolphin;
+StartupNotify=false

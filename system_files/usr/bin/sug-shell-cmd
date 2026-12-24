@@ -6,6 +6,17 @@ if [ "$1" = notas ]; then
     gdbus call --session --dest org.sug.Shell --object-path /Shell --method org.sug.Shell.notas "$f" > /dev/null 2>&1 && exit 0
     exec kwrite ${f:+"$f"}
 fi
+# arquivos / imagens: mandam o caminho; sem a interface do SUG, abre o programa do KDE
+if [ "$1" = arquivos ] || [ "$1" = imagens ]; then
+    f="${2:-}"; f="${f#file://}"; [ -n "$f" ] && f=$(realpath -- "$(printf '%b' "${f//%/\\x}")" 2>/dev/null || echo "$f")
+    gdbus call --session --dest org.sug.Shell --object-path /Shell --method "org.sug.Shell.$1" "$f" > /dev/null 2>&1 && exit 0
+    [ "$1" = arquivos ] && exec dolphin ${f:+"$f"}
+    exec gwenview ${f:+"$f"}
+fi
+if [ "$1" = tarefas ]; then
+    gdbus call --session --dest org.sug.Shell --object-path /Shell --method org.sug.Shell.tarefas > /dev/null 2>&1 && exit 0
+    exec sug tarefas
+fi
 if gdbus call --session --dest org.sug.Shell --object-path /Shell --method "org.sug.Shell.$1" > /dev/null 2>&1; then exit 0; fi
 case "$1" in
     carrossel) exec sug-carrossel ;;

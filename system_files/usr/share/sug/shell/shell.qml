@@ -83,6 +83,8 @@ ShellRoot {
                 }
                 MenuMesa {
                     id: menuMesa; visible: false; tw: tela.largura; th: tela.altura
+                    temColar: Estado.arqClip.cams.length > 0
+                    onColar: Estado.colarArquivos(Estado.pastaMesa)
                     onNovaPasta: mesaIcones.novaPasta()
                     onNovoTexto: mesaIcones.novoTexto()
                 }
@@ -96,7 +98,9 @@ ShellRoot {
                         ...(sel.length === 1 && /\.(png|jpe?g|webp)$/i.test(sel[0]) ? [["Usar como wallpaper", "img", () => Estado.usarComoWallpaper(sel[0], (menuIcone.x + 20) / tela.largura, (menuIcone.y + 20) / tela.altura)]] : []),
                         ["Renomear", "ren", () => mesaIcones.renomear(), sel.length === 1 && !soFixos],
                         ["Mover pra lixeira", "del", () => mesaIcones.paraLixeira(), !soFixos],
-                        ["Abrir a pasta no Dolphin", "tab", () => Estado.rodar(["dolphin", "--new-window", Estado.pastaMesa])]
+                        ["Recortar", "cut", () => Estado.copiarArquivos(sel.filter(c => c.indexOf("sug:") !== 0), true), !soFixos],
+                        ["Copiar", "copy", () => Estado.copiarArquivos(sel.filter(c => c.indexOf("sug:") !== 0), false), !soFixos],
+                        ["Abrir a pasta no explorador", "tab", () => Estado.abrirExplorador(Estado.pastaMesa)]
                     ]
                 }
             }
@@ -194,6 +198,28 @@ ShellRoot {
                 }
             }
 
+            PanelWindow {
+                id: jNota
+                screen: tela.modelData
+                readonly property string nome: "nota"
+                visible: tela.ehPrincipal && !!Estado.cfg.widgets.nota
+                anchors { top: true; bottom: true; left: true; right: true }
+                exclusionMode: ExclusionMode.Ignore
+                WlrLayershell.layer: WlrLayer.Bottom
+                WlrLayershell.namespace: "sug-widget"
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+                color: "transparent"
+                mask: Region { item: caixa_nota }
+                property point pos: Estado.posWidget(nome, Math.round(0.04 * (tela.largura - 240 - 16) + 8) + 120, Math.round(0.55 * (tela.altura - Tema.barh - 20 - 210 - 16) + 8))
+                Item {
+                    id: caixa_nota
+                    x: jNota.pos.x; y: jNota.pos.y
+                    width: 240; height: 210
+                    ArrastaWidget { janela: jNota; largura: tela.largura; altura: tela.altura; larguraW: 240; alturaW: 210 }
+                    WidgetNota { anchors.fill: parent }
+                }
+            }
+
             // ---------- barra ----------
             PanelWindow {
                 id: jBarra
@@ -206,7 +232,7 @@ ShellRoot {
                 WlrLayershell.namespace: "sug-barra"
                 implicitHeight: Tema.barh
                 color: "transparent"
-                BackgroundEffect.blurRegion: Region { item: conteudoBarra; radius: conteudoBarra.raioBarra }
+                BackgroundEffect.blurRegion: Region { item: conteudoBarra.ilhas ? null : conteudoBarra; radius: conteudoBarra.raioBarra; Region { item: conteudoBarra.ilhas ? conteudoBarra.ilhaEsq : null; radius: conteudoBarra.raioBarra } Region { item: conteudoBarra.ilhas ? conteudoBarra.ilhaMeio : null; radius: conteudoBarra.raioBarra } Region { item: conteudoBarra.ilhas ? conteudoBarra.ilhaDir : null; radius: conteudoBarra.raioBarra } }
                 BarraConteudo {
                     id: conteudoBarra
                     anchors.fill: parent
@@ -431,6 +457,54 @@ ShellRoot {
             onVisibleChanged: if (!visible) Estado.fecharNota(modelData.id)
             BackgroundEffect.blurRegion: Region { item: bloco }
             BlocoNotas { id: bloco; anchors.fill: parent; caminho: jNota.modelData.caminho; onFecharPedido: Estado.fecharNota(jNota.modelData.id) }
+        }
+    }
+
+    // ---------- explorador de arquivos (uma janela por pasta aberta) ----------
+    Instantiator {
+        model: Estado.exploradores
+        delegate: FloatingWindow {
+            id: jEx
+            required property var modelData
+            visible: true
+            title: explorador.titulo
+            implicitWidth: 980
+            implicitHeight: 590
+            color: "transparent"
+            onVisibleChanged: if (!visible) Estado.fecharExplorador(modelData.id)
+            BackgroundEffect.blurRegion: Region { item: explorador }
+            Explorador { id: explorador; anchors.fill: parent; pasta: jEx.modelData.pasta; onFecharPedido: Estado.fecharExplorador(jEx.modelData.id) }
+        }
+    }
+    // ---------- visualizador de imagens ----------
+    Instantiator {
+        model: Estado.visualizadores
+        delegate: FloatingWindow {
+            id: jImg
+            required property var modelData
+            visible: true
+            title: visual.titulo
+            implicitWidth: 900
+            implicitHeight: 620
+            color: "transparent"
+            onVisibleChanged: if (!visible) Estado.fecharImagem(modelData.id)
+            BackgroundEffect.blurRegion: Region { item: visual }
+            Imagens { id: visual; anchors.fill: parent; arquivo: jImg.modelData.arquivo; onFecharPedido: Estado.fecharImagem(jImg.modelData.id) }
+        }
+    }
+    // ---------- gerenciador de tarefas ----------
+    Instantiator {
+        model: Estado.tarefasAberto ? 1 : 0
+        delegate: FloatingWindow {
+            id: jTarefas
+            visible: true
+            title: tarefas.titulo
+            implicitWidth: 720
+            implicitHeight: 540
+            color: "transparent"
+            onVisibleChanged: if (!visible) Estado.tarefasAberto = false
+            BackgroundEffect.blurRegion: Region { item: tarefas }
+            Tarefas { id: tarefas; anchors.fill: parent; onFecharPedido: Estado.tarefasAberto = false }
         }
     }
 

@@ -39,6 +39,8 @@ Singleton {
         naoPerturbe: false,
         luzNoturna: false,
         protecao: 10,
+        sons: true,
+        posIcones: ({}),
         boasVindas: false,
         trocarSozinho: 0, vidroNosProgramas: true
     })
@@ -87,9 +89,9 @@ Singleton {
     property bool dicaComMouse: false
     // a ordem da grade do menu (o primeiro que existir de cada linha)
     readonly property var preferidos: [
-        ["org.kde.dolphin"], ["org.mozilla.firefox", "firefox"], ["steam", "com.valvesoftware.Steam"], ["org.kde.konsole"],
+        ["sug-arquivos", "org.kde.dolphin"], ["org.mozilla.firefox", "firefox"], ["steam", "com.valvesoftware.Steam"], ["org.kde.konsole"],
         ["sug-tarefas", "io.missioncenter.MissionCenter"], ["sug-ajustes"], ["sug-carrossel"],
-        ["org.kde.elisa", "com.spotify.Client", "spotify"], ["org.kde.gwenview"], ["sug-notas"],
+        ["org.kde.elisa", "com.spotify.Client", "spotify"], ["sug-imagens", "org.kde.gwenview"], ["sug-notas"],
         ["libreoffice-writer", "org.libreoffice.LibreOffice.writer"], ["org.kde.discover", "io.github.kolunmi.Bazaar"], ["net.lutris.Lutris", "lutris"],
         ["com.heroicgameslauncher.hgl"], ["org.kde.spectacle"], ["org.kde.ark"], ["org.kde.kcalc", "org.kde.kalk"], ["sug-windows"]]
     readonly property var grade: preferidos.map(l => l.find(i => appPorId[i])).filter(i => i).map(i => appPorId[i])
@@ -101,7 +103,7 @@ Singleton {
 
     // ícones do protótipo pros apps que ele tinha
     readonly property var iconesSug: ({
-        "org.kde.dolphin": "files", "org.kde.konsole": "term", "org.kde.elisa": "music", "sug-tarefas": "monitor",
+        "org.kde.dolphin": "files", "sug-arquivos": "files", "sug-imagens": "view", "org.kde.konsole": "term", "org.kde.elisa": "music", "sug-tarefas": "monitor",
         "io.missioncenter.MissionCenter": "monitor", "sug-ajustes": "settings", "sug-notas": "notes",
         "org.kde.kate": "notes", "org.kde.kwrite": "notes", "sug-carrossel": "walls", "org.kde.gwenview": "view", "sug-windows": "win"
     })
@@ -114,7 +116,7 @@ Singleton {
     // ---- caminhos ----
     readonly property string casa: Quickshell.env("HOME") || "/tmp"
     readonly property string usuario: Quickshell.env("USER") || "você"
-    property string versao: "0.12"
+    property string versao: "0.13"
     FileView { id: arqVersao; path: "/usr/share/sug/versao"; blockLoading: true; printErrors: false; onLoaded: e.versao = text().trim() || e.versao }
     readonly property string pastaConf: (Quickshell.env("XDG_CONFIG_HOME") || casa + "/.config") + "/sug"
 
@@ -125,6 +127,9 @@ Singleton {
         if (!a) return
         if (a.id === "sug-ajustes") { menuAberto = false; ajustesAberto = true; return }
         if (a.id === "sug-notas") { menuAberto = false; abrirNota(""); return }
+        if (a.id === "sug-arquivos") { menuAberto = false; abrirExplorador(""); return }
+        if (a.id === "sug-imagens") { menuAberto = false; abrirImagem(""); return }
+        if (a.id === "sug-tarefas") { menuAberto = false; tarefasAberto = true; return }
         if (a.arquivo) rodar(["sh", "-c", 'gio launch "$1" || kioclient exec "$1"', "sug", a.arquivo])
     }
     // desfoque de verdade (Quickshell 0.3 + KWin): o vidro mostra o que está atrás, não só o wallpaper
@@ -199,6 +204,7 @@ Singleton {
     property var avisos: []              // [{app, titulo, corpo, icone, hora}]
     property int avisosNaoLidos: 0
     function guardarAviso(n) {
+        if (!cfg.naoPerturbe) som("aviso")
         const d = new Date()
         avisos = [{ app: n.appName || "", titulo: n.summary || n.appName || "", corpo: n.body || "", icone: n.image || n.appIcon || "",
                     hora: Qt.formatTime(d, "hh:mm") }].concat(avisos).slice(0, 50)
@@ -227,7 +233,12 @@ Singleton {
         // o KWin só percebe a mudança com --notify (ele vigia o arquivo de configuração)
         rodar(["sh", "-c", 'kwriteconfig6 --notify --file kwinrc --group NightColor --key Mode Constant && kwriteconfig6 --notify --file kwinrc --group NightColor --key NightTemperature 4200 && kwriteconfig6 --notify --file kwinrc --group NightColor --key Active "$1"', "sug", on ? "true" : "false"])
     }
-    onPainelChanged: if (painel === "rapidos") lerRapidos()
+    onPainelChanged: { if (painel === "rapidos") lerRapidos(); som(painel ? "abrir" : "fechar") }
+    // som de abertura: uma vez por sessão, quando a interface sobe
+    onCarregouChanged: if (carregou && cfg.sons !== false) {
+        const arq = "/usr/share/sounds/" + (Tema.y2k ? "sug-2000" : "sug") + "/stereo/desktop-login.wav"
+        rodar(["sh", "-c", 'm="${XDG_RUNTIME_DIR:-/tmp}/sug-abriu"; [ -e "$m" ] && exit 0; touch "$m"; pw-play "$1" 2>/dev/null || paplay "$1" 2>/dev/null', "sug", arq])
+    }
 
     // ---- bloco de notas: cada nota aberta é uma janela ----
     property var notas: []                       // [{id, caminho}]
@@ -245,6 +256,46 @@ Singleton {
         notas = notas.concat([{ id: _proxNota++, caminho: caminho || "" }])
     }
     function fecharNota(id) { notas = notas.filter(x => x.id !== id) }
+
+    // ---- apps do SUG: explorador, imagens e gerenciador de tarefas ----
+    property var exploradores: []                // [{id, pasta}]
+    property var visualizadores: []              // [{id, arquivo}]
+    property bool tarefasAberto: false
+    property int _proxJanela: 1
+    function abrirExplorador(pasta) { exploradores = exploradores.concat([{ id: _proxJanela++, pasta: pasta || casa }]) }
+    function fecharExplorador(id) { exploradores = exploradores.filter(x => x.id !== id) }
+    function abrirImagem(arquivo) {
+        if (!arquivo) arquivo = wallImagem
+        visualizadores = visualizadores.concat([{ id: _proxJanela++, arquivo: arquivo || "" }])
+    }
+    function fecharImagem(id) { visualizadores = visualizadores.filter(x => x.id !== id) }
+    // abrir um arquivo do jeito do SUG: pasta no explorador, foto no visualizador, texto no bloco de notas
+    readonly property var extImagem: ["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif", "svg"]
+    function abrirArquivo(caminho, ehPasta) {
+        if (ehPasta) { abrirExplorador(caminho); return }
+        const ext = (caminho.split("/").pop().split(".").pop() || "").toLowerCase()
+        if (extImagem.indexOf(ext) >= 0) { abrirImagem(caminho); return }
+        if (ext === "txt" || ext === "md" || ext === "log") { abrirNota(caminho); return }
+        rodar(["sh", "-c", 'kioclient exec "$1" || xdg-open "$1"', "sug", caminho])
+    }
+    // "área de transferência" de arquivos, a mesma pro explorador e pra área de trabalho
+    property var arqClip: ({ cams: [], cortar: false })
+    function copiarArquivos(cams, cortar) {
+        arqClip = { cams: cams.slice(), cortar: !!cortar }
+        rodar(["sh", "-c", 'for f in "$@"; do printf "file://%s\r\n" "$f"; done | wl-copy --type text/uri-list', "sug"].concat(cams))
+    }
+    function colarArquivos(pasta) {
+        if (!arqClip.cams.length || !pasta) return
+        if (arqClip.cortar) { rodar(["mv", "-n", "--"].concat(arqClip.cams).concat([pasta + "/"])); arqClip = { cams: [], cortar: false } }
+        else rodar(["sh", "-c", 'd="$1"; shift; for f in "$@"; do n=$(basename "$f"); a="$d/$n"; if [ -e "$a" ]; then b="${n%.*}"; x="${n#"$b"}"; k=2; while [ -e "$d/$b ($k)$x" ]; do k=$((k+1)); done; a="$d/$b ($k)$x"; fi; cp -r -- "$f" "$a"; done', "sug", pasta].concat(arqClip.cams))
+    }
+    // pastas pessoais (Downloads, Imagens...) com os nomes de verdade
+    property var pastasXdg: ({})
+    Process {
+        running: true
+        command: ["sh", "-c", 'for k in DESKTOP DOCUMENTS DOWNLOAD PICTURES MUSIC VIDEOS; do printf "%s=%s\n" "$k" "$(xdg-user-dir $k 2>/dev/null)"; done']
+        stdout: StdioCollector { onStreamFinished: { const m = {}; this.text.trim().split("\n").forEach(l => { const i = l.indexOf("="); if (i > 0) m[l.slice(0, i)] = l.slice(i + 1) }); e.pastasXdg = m } }
+    }
     Process {
         id: docs
         command: ["sh", "-c", 'd=$(xdg-user-dir DOCUMENTS 2>/dev/null); [ -n "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Documentos"; mkdir -p "$d/Notas"; echo "$d"']
@@ -295,6 +346,9 @@ Singleton {
                 else if (m.tipo === "ajustes") { e.menuAberto = false; e.ajustesAberto = true }
                 else if (m.tipo === "proximo") e.passo(1)
                 else if (m.tipo === "anterior") e.passo(-1)
+                else if (m.tipo === "arquivos") e.abrirExplorador(m.caminho || "")
+                else if (m.tipo === "imagens") e.abrirImagem(m.caminho || "")
+                else if (m.tipo === "tarefas") e.tarefasAberto = true
                 else if (m.tipo === "layouts") { if (!e.mosaicoLigado) e.layoutsEvento(m.d) }
                 else if (m.tipo === "mosaico") e.mosaicoLigado = m.ligado
                 else if (m.tipo === "erro") console.warn("ponte:", m.msg)
@@ -402,5 +456,19 @@ Singleton {
         // avisa a tela de carregamento do KDE que a área de trabalho já subiu
         Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.kde.KSplash", "--object-path", "/KSplash", "--method", "org.kde.KSplash.setStage", "desktop"])
     }
-    onMenuAbertoChanged: if (menuAberto) recarregarApps()
+    onMenuAbertoChanged: { if (menuAberto) recarregarApps(); som(menuAberto ? "menu" : "fechar") }
+    // ---- sons da interface (temas "sug" e "sug-2000" em /usr/share/sounds) ----
+    readonly property var arqSons: ({ abrir: "sug-abrir", fechar: "sug-fechar", menu: "sug-menu", aviso: "message-new-instant", lixeira: "trash-empty", abertura: "desktop-login", foto: "screen-capture" })
+    property real _ultimoSom: 0
+    function som(k, mesmoDesligado) {
+        if (!mesmoDesligado && (cfg.sons === false || !carregou)) return
+        const agora = Date.now()
+        if (!mesmoDesligado && agora - _ultimoSom < 90) return     // dois sons colados viram um
+        _ultimoSom = agora
+        const arq = "/usr/share/sounds/" + (Tema.y2k ? "sug-2000" : "sug") + "/stereo/" + (arqSons[k] || k) + ".wav"
+        rodar(["sh", "-c", 'pw-play "$1" 2>/dev/null || paplay "$1" 2>/dev/null', "sug", arq])
+    }
+    onCarrosselAbertoChanged: som(carrosselAberto ? "abrir" : "fechar")
+    onAjustesAbertoChanged: som(ajustesAberto ? "abrir" : "fechar")
+    onAreaAbertaChanged: som(areaAberta ? "abrir" : "fechar")
 }
