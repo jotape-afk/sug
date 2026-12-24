@@ -86,6 +86,7 @@ k kwinrc --group Plugins --key blurEnabled true
 k kwinrc --group Plugins --key contrastEnabled true
 k kwinrc --group Plugins --key sug-mosaicoEnabled true
 k kwinrc --group Plugins --key sug-janelasEnabled true
+k kwinrc --group Plugins --key sug-layoutsEnabled true
 k kwinrc --group org.kde.kdecoration2 --key library org.kde.kwin.aurorae
 k kwinrc --group org.kde.kdecoration2 --key theme __aurorae__svg__SUG
 k kwinrc --group org.kde.kdecoration2 --key BorderSize Normal

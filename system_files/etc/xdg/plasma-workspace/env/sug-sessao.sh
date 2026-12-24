@@ -9,8 +9,11 @@ if [ "${SUG_SESSAO:-}" = 1 ]; then
     # tela de bloqueio do SUG (o bloqueador do KDE pega o "shell" daqui; se der erro, ele usa a dele)
     export PLASMA_DEFAULT_SHELL=org.sug.lockscreen
     kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.sug.Shell,/Shell,org.sug.Shell,menu"
+    # Alt+Tab do SUG (grade com miniaturas, nas cores do tema)
+    kwriteconfig6 --file kwinrc --group TabBox --key LayoutName sug
 else
     rm -f "${XDG_RUNTIME_DIR}/sug-sessao"
     export PLASMA_DEFAULT_SHELL=org.kde.plasma.desktop
     kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.kde.plasmashell,/PlasmaShell,org.kde.PlasmaShell,activateLauncherMenu"
+    [ "$(kreadconfig6 --file kwinrc --group TabBox --key LayoutName)" = sug ] && kwriteconfig6 --file kwinrc --group TabBox --key LayoutName thumbnail_grid
 fi

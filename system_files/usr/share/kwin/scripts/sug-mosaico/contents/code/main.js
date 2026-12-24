@@ -149,6 +149,7 @@ function aviso(texto) {
 registerShortcut("SUG Mosaico", "SUG: organizar as janelas em mosaico", "Meta+T", () => {
     ligado = !ligado;
     aviso(ligado ? "Mosaico ligado" : "Mosaico desligado");
+    callDBus("org.sug.Shell", "/Shell", "org.sug.Shell", "mosaico", ligado);
     if (ligado) {
         workspace.windowList().filter(entra).forEach(w => {
             const g = w.frameGeometry;

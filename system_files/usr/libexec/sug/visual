@@ -329,6 +329,31 @@ def kvantum(o, pasta):
         shutil.copy(alvo, svg)
     return True
 
+def alttab(o):
+    """Cores do Alt+Tab do SUG (o switcher do KWin lê ~/.config/sug/alttab.qml cada vez que abre)."""
+    claro = bool(o.get("claro"))
+    def cor(x, padrao):
+        x = str(x or padrao)
+        return x if x.startswith("#") and len(x) in (7, 9) else padrao
+    linhas = [
+        "import QtQuick", "Item {",
+        '    property color acc: "%s"' % cor(o.get("acc"), "#86bfe0"),
+        '    property color onacc: "%s"' % cor(o.get("onacc"), "#0c1a24"),
+        '    property color pnl: "%s"' % cor(o.get("pnl"), "#10181f"),
+        '    property color ink: "%s"' % ("#14202a" if claro else "#f3f7fa"),
+        "    property color mut: %s" % ("Qt.rgba(0.078, 0.125, 0.165, 0.74)" if claro else "Qt.rgba(0.953, 0.969, 0.98, 0.7)"),
+        "    property color hov: %s" % ("Qt.rgba(0.04, 0.094, 0.14, 0.07)" if claro else "Qt.rgba(1, 1, 1, 0.1)"),
+        "    property color linha: %s" % ("Qt.rgba(0.04, 0.094, 0.14, 0.13)" if claro else "Qt.rgba(1, 1, 1, 0.13)"),
+        "    property real pa: %.3f" % (0.96 if o.get("estilo") == "solido" else max(0.5, float(o.get("pa", 0.66)) + 0.18)),
+        "    property real raio: %.1f" % float(o.get("raio", 14)),
+        "    property bool y2k: %s" % ("true" if o.get("estilo") == "anos2000" else "false"),
+        "}", ""]
+    pasta = os.path.join(os.path.expanduser("~"), ".config/sug")
+    os.makedirs(pasta, exist_ok=True)
+    tmp = os.path.join(pasta, ".alttab.qml.tmp")
+    with open(tmp, "w") as f: f.write("\n".join(linhas))
+    os.replace(tmp, os.path.join(pasta, "alttab.qml"))
+
 def main():
     a = sys.argv[1:]
     o = json.loads(a[0]) if a and a[0].startswith("{") else {}
@@ -339,6 +364,8 @@ def main():
     casa = os.path.expanduser("~")
     pasta = a[a.index("--pasta") + 1] if "--pasta" in a else os.path.join(casa, ".local/share/aurorae/themes/SUG")
     decoracao(o, pasta)
+    try: alttab(o)
+    except Exception as e: print("alttab:", e, file=sys.stderr)
     if "--so-borda" in a:
         return
     kv = o.get("kvantum", True)

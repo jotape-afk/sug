@@ -18,6 +18,8 @@ XML = """<node><interface name="org.sug.Shell">
 <method name="menu"/><method name="carrossel"/><method name="ajustes"/><method name="area"/><method name="proximo"/><method name="anterior"/>
 <method name="abrir"><arg type="s" name="oque" direction="in"/></method>
 <method name="notas"><arg type="s" name="arquivo" direction="in"/></method>
+<method name="layouts"><arg type="s" name="dados" direction="in"/></method>
+<method name="mosaico"><arg type="b" name="ligado" direction="in"/></method>
 </interface></node>"""
 
 def chamada(con, remetente, caminho, iface, metodo, params, inv):
@@ -26,6 +28,11 @@ def chamada(con, remetente, caminho, iface, metodo, params, inv):
         except Exception: pass
     elif metodo == "abrir":
         sai({"tipo": params.unpack()[0]})
+    elif metodo == "layouts":
+        try: sai({"tipo": "layouts", "d": json.loads(params.unpack()[0])})
+        except Exception: pass
+    elif metodo == "mosaico":
+        sai({"tipo": "mosaico", "ligado": bool(params.unpack()[0])})
     elif metodo == "notas":
         sai({"tipo": "notas", "arquivo": params.unpack()[0]})
     else:
@@ -64,7 +71,23 @@ def roda_script(codigo):
     except Exception as e:
         sai({"tipo": "erro", "msg": "KWin: %s" % e})
 
+ENCAIXAR = """(function(){var ws=workspace.windowList();for(var i=0;i<ws.length;i++){var w=ws[i];if(String(w.internalId)===%s){
+var a=workspace.clientArea(KWin.MaximizeArea,w),p=6;
+if(w.minimized)w.minimized=false;
+if(w.maximizeMode)w.setMaximize(false,false);
+try{w.tile=null;}catch(e){}
+w.frameGeometry={x:Math.round(a.x+%f*a.width+p),y:Math.round(a.y+%f*a.height+p),width:Math.round(%f*a.width-2*p),height:Math.round(%f*a.height-2*p)};
+workspace.activeWindow=w;return;}}})();"""
+
 def acao(nome, ident):
+    if nome == "encaixar":
+        try:
+            p = ident.split()
+            fx, fy, fw, fh = (max(0.0, min(1.0, float(x))) for x in p[1:5])
+            roda_script(ENCAIXAR % (json.dumps(p[0]), fx, fy, fw, fh))
+        except (ValueError, IndexError):
+            pass
+        return
     if nome == "listar":
         # mesmo código do script fixo, só pra mandar a lista agora
         if LISTAR:

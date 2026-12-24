@@ -114,7 +114,7 @@ Singleton {
     // ---- caminhos ----
     readonly property string casa: Quickshell.env("HOME") || "/tmp"
     readonly property string usuario: Quickshell.env("USER") || "você"
-    property string versao: "0.11"
+    property string versao: "0.12"
     FileView { id: arqVersao; path: "/usr/share/sug/versao"; blockLoading: true; printErrors: false; onLoaded: e.versao = text().trim() || e.versao }
     readonly property string pastaConf: (Quickshell.env("XDG_CONFIG_HOME") || casa + "/.config") + "/sug"
 
@@ -131,6 +131,20 @@ Singleton {
     readonly property bool desfoqueReal: Quickshell.env("SUG_DESFOQUE_REAL") === "1"
     function atalhoKwin(nome) { rodar(["gdbus", "call", "--session", "--dest", "org.kde.kglobalaccel", "--object-path", "/component/kwin", "--method", "org.kde.kglobalaccel.Component.invokeShortcut", nome]) }
     function janela(acao, id) { if (ponte.running) ponte.write(acao + " " + id + "\n") }
+    // ---- layouts de janela (Meta+Z ou arrastar pro topo) ----
+    signal layoutsEvento(var d)
+    property bool mosaicoLigado: false
+    // os layouts do protótipo: cada zona é [x, y, largura, altura] em frações da tela
+    readonly property var layouts: [
+        [[0, 0, .5, 1], [.5, 0, .5, 1]],
+        [[0, 0, .66, 1], [.66, 0, .34, 1]],
+        [[0, 0, .5, 1], [.5, 0, .5, .5], [.5, .5, .5, .5]],
+        [[0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1]],
+        [[0, 0, .5, .5], [.5, 0, .5, .5], [0, .5, .5, .5], [.5, .5, .5, .5]],
+        [[0, 0, .25, 1], [.25, 0, .5, 1], [.75, 0, .25, 1]]
+    ]
+    function encaixar(id, z) { janela("encaixar", id + " " + z.map(v => v.toFixed(4)).join(" ")) }
+    function iconeDaJanela(j) { const a = appPorId[j.app]; return icone(j.app, a ? a.icone : (j.app || j.classe)) }
 
     // ---- trocar wallpaper ----
     function aplicarWall(caminho, trans, x, y, rect) {
@@ -281,6 +295,8 @@ Singleton {
                 else if (m.tipo === "ajustes") { e.menuAberto = false; e.ajustesAberto = true }
                 else if (m.tipo === "proximo") e.passo(1)
                 else if (m.tipo === "anterior") e.passo(-1)
+                else if (m.tipo === "layouts") { if (!e.mosaicoLigado) e.layoutsEvento(m.d) }
+                else if (m.tipo === "mosaico") e.mosaicoLigado = m.ligado
                 else if (m.tipo === "erro") console.warn("ponte:", m.msg)
             }
         }

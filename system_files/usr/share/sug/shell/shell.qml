@@ -101,6 +101,29 @@ ShellRoot {
                 }
             }
 
+            // ---------- layouts de janela (arrastar pro topo ou Meta+Z) ----------
+            PanelWindow {
+                id: jLayouts
+                screen: tela.modelData
+                anchors { top: true; bottom: true; left: true; right: true }
+                exclusionMode: ExclusionMode.Ignore
+                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.namespace: "sug-layouts"
+                WlrLayershell.keyboardFocus: layouts.querTeclado ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+                color: "transparent"
+                visible: layouts.modo !== "" || layouts.painelItem.visible
+                // no arrasto a camada não pega o mouse (o KWin é quem está movendo a janela)
+                mask: Region { item: layouts.querMouse ? layouts : semClique }
+                BackgroundEffect.blurRegion: Region { item: layouts.painelItem.visible ? layouts.painelItem : null; radius: Tema.raio }
+                Item { id: semClique; width: 0; height: 0 }
+                Layouts {
+                    id: layouts
+                    anchors.fill: parent
+                    telaX: tela.modelData.x || 0
+                    telaY: tela.modelData.y || 0
+                }
+            }
+
             // ---------- widgets (arraste pra mudar de lugar; botão direito tira da área de trabalho) ----------
             PanelWindow {
                 id: jRelogio

@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [{ "Name": "SUG" }],
+        "Description": "Layouts de janela do SUG: arraste uma janela pro topo da tela ou aperte Meta+Z",
+        "EnabledByDefault": true,
+        "Id": "sug-layouts",
+        "License": "GPL-2.0+",
+        "Name": "SUG: layouts de janela",
+        "Version": "0.12"
+    },
+    "X-Plasma-API": "javascript"
+}

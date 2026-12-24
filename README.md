@@ -23,6 +23,13 @@ A partir da 0.5 o SUG tem uma **sessão própria**, chamada **SUG**, na tela de 
 - Se a interface do SUG travar várias vezes seguidas, a do KDE sobe sozinha no lugar. `sug interface` reinicia a do SUG.
 - Os arquivos da interface ficam em `/usr/share/sug/shell`. Pra mexer, copie a pasta pra `~/.config/sug/shell`.
 
+## Novidades da 0.12
+
+- **Alt+Tab do SUG**: a tela escurece um pouco e as janelas aparecem em grade, com ícone, nome e miniatura de verdade. A escolhida fica com a borda na cor do tema; passar o mouse mostra o botão de fechar. Setas também andam.
+- **Layouts de janela (tipo Windows 11)**: arraste uma janela pro topo da tela e aparece a barra com os 6 layouts do protótipo; solte numa parte e a janela encaixa. **Meta+Z** mostra os layouts perto da janela atual.
+- Depois de encaixar, as outras partes perguntam **"O que vai aqui?"** com as janelas abertas.
+- Com o mosaico ligado (Meta+T), os layouts ficam desligados, igual no protótipo.
+
 ## Novidades da 0.11
 
 - **Ícones na área de trabalho**, iguais aos do protótipo: "Este computador", "Lixeira" e o que estiver na sua pasta Área de Trabalho. Pastas e arquivos mudam de cor junto com o tema, e as fotos aparecem em miniatura.
@@ -79,7 +86,6 @@ O próprio KDE já faz várias coisas do protótipo:
 
 ## Ainda só no protótipo (próximas versões)
 
-- layouts ao passar o mouse no maximizar. Por enquanto, o editor de blocos do KDE fica em **Meta+Shift+T**, e dá pra arrastar segurando **Shift**
 - vidro nas janelas, o estilo Anos 2000 completo e os 5 estilos de ícones
 - WinBoat (programas do Windows em janela, sem reiniciar)
 - aviso de "esse jogo só roda no Windows" e modo jogo
