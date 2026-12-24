@@ -26,7 +26,7 @@ A partir da 0.5 o SUG tem uma **sessão própria**, chamada **SUG**, na tela de 
 ## Novidades da 0.10
 
 - **Tela de bloqueio do SUG**: wallpaper desfocado, relógio grande, data e senha no estilo do protótipo. Se der qualquer erro, o KDE mostra a tela de bloqueio dele (ninguém fica trancado pra fora). Teste sem bloquear: `/usr/libexec/kscreenlocker_greet --testing --shell org.sug.lockscreen`
-- **Tela de login do SUG** (quando a imagem usa o SDDM): relógio, você, senha, escolha da sessão (SUG ou Plasma) e energia. Pra voltar à do KDE: troque `sug` por `breeze` em `/etc/sddm.conf.d/zz-sug.conf`.
+- **Tela de login do SUG** (tema pronto em `/usr/share/sddm/themes/sug`): só vale se a imagem usar o SDDM. O Bazzite atual usa o Plasma Login Manager, que não aceita temas, então por enquanto o login continua o do KDE.
 - **Boas-vindas** no primeiro uso (estilo, wallpaper e ícones). Dá pra ver de novo em Ajustes > Sobre.
 - **Proteção de tela**: wallpaper andando devagar com o relógio. Tempo em Ajustes > Aparência.
 - **Mais suave**: os apps da barra deslizam ao reordenar e ao abrir/fechar, os widgets não piscam mais ao arrastar, e os painéis entram e saem com animação.
