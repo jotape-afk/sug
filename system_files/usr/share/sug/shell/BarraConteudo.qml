@@ -81,8 +81,16 @@ Item {
         Repeater {
             model: barra.grupos
             delegate: BotaoApp {
+                id: bt
                 required property var modelData
+                required property int index
                 icone: modelData.icone
+                reordenavel: modelData.fixo
+                onEntrou: dicaTimer.mostrar(modelData, bt)
+                onSaiu: dicaTimer.esconder()
+                onMenu: { Estado.dica = null; Estado.menuApp = { x: barra.xNaTela(bt), grupo: modelData } }
+                // arrastou um fixado pro lado: cada 46 px é uma posição
+                onSoltou: (dx) => Estado.moverFixado(index, index + Math.round(dx / 46))
                 dica: modelData.nome
                 rodando: modelData.janelas.length > 0
                 focada: modelData.janelas.some(j => j.ativa && !j.min)
@@ -159,6 +167,20 @@ Item {
         }
     }
 
+    // posição (centro) de um botão na tela, pra prévia e o menu aparecerem em cima dele
+    function xNaTela(item) { return barra.gx + item.mapToItem(barra, item.width / 2, 0).x }
+    Timer {
+        id: dicaTimer
+        interval: 450
+        property var g: null
+        property var item: null
+        function mostrar(grupo, it) { g = grupo; item = it; restart(); fechar.stop() }
+        function esconder() { stop(); fechar.restart() }
+        onTriggered: if (g && item && !Estado.menuAberto) Estado.mostrarDica(g, barra.xNaTela(item))
+    }
+    // espera um pouco antes de fechar: dá tempo do mouse ir da barra até a prévia
+    Timer { id: fechar; interval: 350; onTriggered: if (!Estado.dicaComMouse) Estado.esconderDica() }
+
     // ---------- apps fixos + janelas abertas, juntados por app ----------
     function chave(j) { return (j.app || j.classe || "").toLowerCase() }
     readonly property var grupos: {
@@ -170,7 +192,7 @@ Item {
         Estado.barraFixos.forEach(a => {
             const js = Estado.janelas.filter(j => !usadas[j.id] && casa(a, j))
             js.forEach(j => usadas[j.id] = 1)
-            L.push({ nome: a.nome, icone: Estado.icone(a.id, a.icone), app: a, janelas: js })
+            L.push({ nome: a.nome, icone: Estado.icone(a.id, a.icone), app: a, janelas: js, fixo: true })
         })
         Estado.janelas.forEach(j => {
             if (usadas[j.id]) return
@@ -178,7 +200,7 @@ Item {
             let g = L.find(x => !x.app && x.k === k)
             if (!g) {
                 const a = Estado.appPorId[j.app]
-                g = { k: k, nome: a ? a.nome : (j.classe || j.titulo), icone: Estado.icone(j.app, a ? a.icone : (j.app || j.classe)), app: a || null, janelas: [] }
+                g = { k: k, nome: a ? a.nome : (j.classe || j.titulo), icone: Estado.icone(j.app, a ? a.icone : (j.app || j.classe)), app: a || null, janelas: [], fixo: false }
                 L.push(g)
             }
             g.janelas.push(j)

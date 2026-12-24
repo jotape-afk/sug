@@ -34,6 +34,7 @@ Singleton {
         barra: "flutuante", alinhar: "centro", altura: 52, medidores: true,
         widgets: ({ relogio: true, musica: true, uso: false }),
         prioridades: ({}),
+        fixados: [],
         posWidgets: ({}),
         naoPerturbe: false,
         luzNoturna: false,
@@ -62,7 +63,25 @@ Singleton {
     property var apps: []
     property var recentes: []
     readonly property var appPorId: { const m = {}; apps.forEach(a => m[a.id] = a); return m }
-    property var fixados: ["org.kde.dolphin", "org.mozilla.firefox", "firefox", "steam", "com.valvesoftware.Steam", "org.kde.konsole", "sug-tarefas", "sug-ajustes"]
+    // apps fixados na barra (a pessoa fixa, desafixa e reordena; fica salvo nos ajustes)
+    readonly property var fixadosPadrao: ["org.kde.dolphin", "org.mozilla.firefox", "firefox", "steam", "com.valvesoftware.Steam", "org.kde.konsole", "sug-tarefas", "sug-ajustes"]
+    readonly property var fixados: cfg.fixados && cfg.fixados.length ? cfg.fixados : fixadosPadrao
+    function fixar(id) { if (!id) return; const L = barraFixos.map(a => a.id); if (L.indexOf(id) < 0) L.push(id); ajustar({ fixados: L }) }
+    function desafixar(id) { ajustar({ fixados: barraFixos.map(a => a.id).filter(x => x !== id) }) }
+    function moverFixado(de, para) {
+        const L = barraFixos.map(a => a.id)
+        if (de < 0 || de >= L.length) return
+        para = Math.max(0, Math.min(L.length - 1, para))
+        if (de === para) return
+        const [x] = L.splice(de, 1); L.splice(para, 0, x)
+        ajustar({ fixados: L })
+    }
+    // prévia ao passar o mouse e menu do botão direito nos ícones da barra
+    property var dica: null              // {x, grupo}
+    property var menuApp: null           // {x, grupo}
+    function mostrarDica(g, x) { if (!menuApp) dica = { x: x, grupo: g } }
+    function esconderDica() { dica = null }
+    property bool dicaComMouse: false
     // a ordem da grade do menu (o primeiro que existir de cada linha)
     readonly property var preferidos: [
         ["org.kde.dolphin"], ["org.mozilla.firefox", "firefox"], ["steam", "com.valvesoftware.Steam"], ["org.kde.konsole"],
@@ -92,7 +111,7 @@ Singleton {
     // ---- caminhos ----
     readonly property string casa: Quickshell.env("HOME") || "/tmp"
     readonly property string usuario: Quickshell.env("USER") || "você"
-    property string versao: "0.8.1"
+    property string versao: "0.9"
     FileView { id: arqVersao; path: "/usr/share/sug/versao"; blockLoading: true; printErrors: false; onLoaded: e.versao = text().trim() || e.versao }
     readonly property string pastaConf: (Quickshell.env("XDG_CONFIG_HOME") || casa + "/.config") + "/sug"
 

@@ -13,6 +13,14 @@ Item {
     signal clicado()
     signal fechar()
     signal roda(int d, real x)
+    signal menu()
+    signal entrou()
+    signal saiu()
+    property bool reordenavel: false
+    signal soltou(real dx)              // arrastou pro lado e soltou (dx = quanto andou)
+    property real arrasto: 0
+    z: arrasto !== 0 ? 10 : 0
+    transform: Translate { x: b.arrasto }
     width: 44; height: 44
 
     Rectangle {
@@ -53,8 +61,27 @@ Item {
         id: ma
         anchors.fill: parent
         hoverEnabled: true
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-        onClicked: (m) => m.button === Qt.MiddleButton ? b.fechar() : b.clicado()
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        property real x0: 0
+        property bool movendo: false
+        onEntered: b.entrou()
+        onExited: b.saiu()
+        onPressed: (m) => { x0 = m.x; movendo = false }
+        onPositionChanged: (m) => {
+            if (!pressed || !b.reordenavel || !(m.buttons & Qt.LeftButton)) return
+            const dx = m.x - x0
+            if (!movendo && Math.abs(dx) > 8) { movendo = true; b.saiu() }
+            if (movendo) b.arrasto = dx
+        }
+        onReleased: (m) => {
+            if (movendo) { const dx = b.arrasto; b.arrasto = 0; movendo = false; b.soltou(dx) }
+        }
+        onClicked: (m) => {
+            if (movendo) return
+            if (m.button === Qt.MiddleButton) b.fechar()
+            else if (m.button === Qt.RightButton) b.menu()
+            else b.clicado()
+        }
         property real acc: 0
         onWheel: (w) => { acc += w.angleDelta.y; if (Math.abs(acc) >= 120) { b.roda(acc < 0 ? 1 : -1, b.x + b.width / 2); acc = 0 } }
     }

@@ -250,6 +250,63 @@ ShellRoot {
         CarrosselVista { id: vista; anchors.fill: parent; aberto: Estado.carrosselAberto }
     }
 
+    // ---------- prévia das janelas ao passar o mouse num ícone da barra ----------
+    PanelWindow {
+        id: jDica
+        screen: raiz.principal
+        visible: !!Estado.dica && !Estado.menuApp
+        anchors { bottom: true; left: true }
+        readonly property real largura: raiz.principal ? raiz.principal.width : 1920
+        margins {
+            bottom: (Estado.cfg.barra === "colada" ? 0 : 10) + Tema.barh + 8
+            left: Estado.dica ? Math.round(Math.max(8, Math.min(jDica.largura - dica.implicitWidth - 8, Estado.dica.x - dica.implicitWidth / 2))) : 0
+        }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "sug-dica"
+        implicitWidth: dica.implicitWidth
+        implicitHeight: dica.implicitHeight
+        color: "transparent"
+        BackgroundEffect.blurRegion: Region { item: dica; radius: Tema.raio * 0.9 }
+        DicaApp {
+            id: dica
+            anchors.fill: parent
+            grupo: Estado.dica ? Estado.dica.grupo : null
+            gx: jDica.margins.left
+            gy: (raiz.principal ? raiz.principal.height : 1080) - jDica.margins.bottom - implicitHeight
+            tw: jDica.largura
+            th: raiz.principal ? raiz.principal.height : 1080
+        }
+    }
+
+    // ---------- menu do botão direito nos ícones da barra ----------
+    PanelWindow {
+        id: jMenuApp
+        screen: raiz.principal
+        visible: !!Estado.menuApp
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "sug-menu-app"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        color: "transparent"
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: Estado.menuApp = null }
+        BackgroundEffect.blurRegion: Region { item: menuApp; radius: Tema.raio * 0.8 }
+        MenuApp {
+            id: menuApp
+            grupo: Estado.menuApp ? Estado.menuApp.grupo : null
+            width: implicitWidth
+            height: implicitHeight
+            x: Estado.menuApp ? Math.round(Math.max(8, Math.min(jMenuApp.width - width - 8, Estado.menuApp.x - width / 2))) : 0
+            y: jMenuApp.height - (Estado.cfg.barra === "colada" ? 0 : 10) - Tema.barh - 8 - height
+            gx: x; gy: y; tw: jMenuApp.width; th: jMenuApp.height
+            onFechar: Estado.menuApp = null
+            MouseArea { anchors.fill: parent; z: -1; acceptedButtons: Qt.LeftButton | Qt.RightButton }
+            focus: true
+            Keys.onEscapePressed: Estado.menuApp = null
+        }
+    }
+
     // ---------- ajustes rápidos e central de notificações (clicando na rede/volume ou no relógio) ----------
     PanelWindow {
         id: jPainel
