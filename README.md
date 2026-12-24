@@ -23,6 +23,10 @@ A partir da 0.5 o SUG tem uma **sessão própria**, chamada **SUG**, na tela de 
 - Se a interface do SUG travar várias vezes seguidas, a do KDE sobe sozinha no lugar. `sug interface` reinicia a do SUG.
 - Os arquivos da interface ficam em `/usr/share/sug/shell`. Pra mexer, copie a pasta pra `~/.config/sug/shell`.
 
+## Novidades da 0.15
+
+- Pastas abrem no explorador do SUG e fotos no visualizador do SUG também quando o KDE tinha outro padrão salvo (ajustado uma vez na sua conta; depois vale o que você escolher).
+
 ## Novidades da 0.14
 
 - **Corrigido: a tela de bloqueio do SUG não aceitava a senha** (Enter e a setinha não faziam nada). Agora ela funciona do mesmo jeito que a do KDE: a verificação começa quando a tela acorda e a senha vai direto no Enter.
