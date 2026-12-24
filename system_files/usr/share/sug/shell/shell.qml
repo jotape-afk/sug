@@ -51,6 +51,7 @@ ShellRoot {
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.layer: WlrLayer.Background
                 WlrLayershell.namespace: "sug-fundo"
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
                 color: "#0b1117"
 
                 Paleta {
@@ -71,16 +72,33 @@ ShellRoot {
                     cartao: Estado.cartao
                     velocidade: Tema.velocidade
                 }
-                // botão direito na área de trabalho
-                MouseArea {
+                // ícones da área de trabalho, quadrado de seleção e botão direito
+                MesaIcones {
+                    id: mesaIcones
                     anchors.fill: parent
-                    acceptedButtons: Qt.RightButton | Qt.LeftButton
-                    onClicked: (m) => {
-                        if (m.button === Qt.RightButton) { menuMesa.x = Math.min(m.x, fundo.width - menuMesa.width - 6); menuMesa.y = Math.min(m.y, fundo.height - menuMesa.height - 6); menuMesa.visible = true }
-                        else menuMesa.visible = false
-                    }
+                    mostrarIcones: tela.ehPrincipal
+                    onFecharMenus: { menuMesa.visible = false; menuIcone.visible = false }
+                    onMenuFundo: (x, y) => { menuMesa.x = Math.min(x, fundo.width - menuMesa.width - 6); menuMesa.y = Math.min(y, fundo.height - menuMesa.height - 6); menuMesa.visible = true }
+                    onMenuItem: (x, y) => { menuIcone.x = Math.min(x, fundo.width - menuIcone.width - 6); menuIcone.y = Math.min(y, fundo.height - menuIcone.height - 6); menuIcone.visible = true }
                 }
-                MenuMesa { id: menuMesa; visible: false; tw: tela.largura; th: tela.altura }
+                MenuMesa {
+                    id: menuMesa; visible: false; tw: tela.largura; th: tela.altura
+                    onNovaPasta: mesaIcones.novaPasta()
+                    onNovoTexto: mesaIcones.novoTexto()
+                }
+                MenuMesa {
+                    id: menuIcone; visible: false; tw: tela.largura; th: tela.altura
+                    readonly property var sel: mesaIcones.selecionados()
+                    readonly property bool soFixos: sel.every(c => c.indexOf("sug:") === 0)
+                    itens: [
+                        ["Abrir", "open", () => mesaIcones.abrirSelecionados()],
+                        ...(sel.length === 1 && sel[0] === "sug:lixeira" ? [["Esvaziar lixeira", "del", () => mesaIcones.esvaziarLixeira()]] : []),
+                        ...(sel.length === 1 && /\.(png|jpe?g|webp)$/i.test(sel[0]) ? [["Usar como wallpaper", "img", () => Estado.usarComoWallpaper(sel[0], (menuIcone.x + 20) / tela.largura, (menuIcone.y + 20) / tela.altura)]] : []),
+                        ["Renomear", "ren", () => mesaIcones.renomear(), sel.length === 1 && !soFixos],
+                        ["Mover pra lixeira", "del", () => mesaIcones.paraLixeira(), !soFixos],
+                        ["Abrir a pasta no Dolphin", "tab", () => Estado.rodar(["dolphin", "--new-window", Estado.pastaMesa])]
+                    ]
+                }
             }
 
             // ---------- widgets (arraste pra mudar de lugar; botão direito tira da área de trabalho) ----------

@@ -7,7 +7,11 @@ Item {
     height: col.implicitHeight + 12
     property real tw: 1920
     property real th: 1080
-    readonly property var itens: [
+    signal novaPasta()
+    signal novoTexto()
+    property var itens: [
+        ["Nova pasta", "plus", () => m.novaPasta()],
+        ["Novo texto", "ren", () => m.novoTexto()],
         ["Trocar wallpaper", "img", () => Estado.carrosselAberto = true],
         ["Próximo wallpaper", "fwd", () => Estado.passo(1, (m.x + 20) / m.tw, (m.y + 20) / m.th)],
         ["Mosaico", "tile", () => Estado.atalhoKwin("SUG Mosaico")],
@@ -30,10 +34,11 @@ Item {
                 Row {
                     x: 10; anchors.verticalCenter: parent.verticalCenter
                     spacing: 10
+                    opacity: modelData[3] === false ? 0.4 : 1
                     Glifo { nome: modelData[1]; width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter }
                     Text { text: modelData[0]; color: Tema.ink; font.family: Tema.fonte; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
                 }
-                MouseArea { id: a; anchors.fill: parent; hoverEnabled: true; onClicked: { m.visible = false; modelData[2]() } }
+                MouseArea { id: a; anchors.fill: parent; hoverEnabled: true; enabled: modelData[3] !== false; onClicked: { m.visible = false; modelData[2]() } }
             }
         }
     }

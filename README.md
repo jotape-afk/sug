@@ -23,6 +23,13 @@ A partir da 0.5 o SUG tem uma **sessão própria**, chamada **SUG**, na tela de 
 - Se a interface do SUG travar várias vezes seguidas, a do KDE sobe sozinha no lugar. `sug interface` reinicia a do SUG.
 - Os arquivos da interface ficam em `/usr/share/sug/shell`. Pra mexer, copie a pasta pra `~/.config/sug/shell`.
 
+## Novidades da 0.11
+
+- **Ícones na área de trabalho**, iguais aos do protótipo: "Este computador", "Lixeira" e o que estiver na sua pasta Área de Trabalho. Pastas e arquivos mudam de cor junto com o tema, e as fotos aparecem em miniatura.
+- **Quadrado de seleção** na cor do tema (arraste no vazio). Clique seleciona, Ctrl soma, Shift pega o intervalo, duplo clique abre.
+- Teclado: Enter abre, F2 renomeia, Del manda pra lixeira, Ctrl+A seleciona tudo, setas andam.
+- Botão direito no vazio: Nova pasta e Novo texto. Num ícone: Abrir, Renomear, Mover pra lixeira, Esvaziar lixeira e "Usar como wallpaper" nas fotos.
+
 ## Novidades da 0.10
 
 - **Tela de bloqueio do SUG**: wallpaper desfocado, relógio grande, data e senha no estilo do protótipo. Se der qualquer erro, o KDE mostra a tela de bloqueio dele (ninguém fica trancado pra fora). Teste sem bloquear: `/usr/libexec/kscreenlocker_greet --testing --shell org.sug.lockscreen`

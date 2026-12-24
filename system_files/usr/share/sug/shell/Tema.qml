@@ -77,5 +77,6 @@ Singleton {
         return Ic.icone(k, pacote || t.pacote, hex(acc), hex(onacc), claro)
     }
     readonly property var pacotes: Ic.PACOTES
+
     readonly property var coresProntas: Ic.ACC
 }

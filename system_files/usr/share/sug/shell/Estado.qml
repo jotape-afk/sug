@@ -114,7 +114,7 @@ Singleton {
     // ---- caminhos ----
     readonly property string casa: Quickshell.env("HOME") || "/tmp"
     readonly property string usuario: Quickshell.env("USER") || "você"
-    property string versao: "0.10"
+    property string versao: "0.11"
     FileView { id: arqVersao; path: "/usr/share/sug/versao"; blockLoading: true; printErrors: false; onLoaded: e.versao = text().trim() || e.versao }
     readonly property string pastaConf: (Quickshell.env("XDG_CONFIG_HOME") || casa + "/.config") + "/sug"
 
@@ -218,6 +218,12 @@ Singleton {
     // ---- bloco de notas: cada nota aberta é uma janela ----
     property var notas: []                       // [{id, caminho}]
     property string pastaDocumentos: casa + "/Documentos"
+    property string pastaMesa: ""               // a pasta "Área de Trabalho" de verdade
+    Process {
+        running: true
+        command: ["sh", "-c", 'd=$(xdg-user-dir DESKTOP 2>/dev/null); [ -n "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Área de Trabalho"; mkdir -p "$d"; echo "$d"']
+        stdout: StdioCollector { onStreamFinished: { const d = this.text.trim(); if (d) e.pastaMesa = d } }
+    }
     readonly property string pastaNotas: pastaDocumentos + "/Notas"
     property int _proxNota: 1
     function abrirNota(caminho) {
@@ -315,6 +321,14 @@ Singleton {
         }
     }
     function adicionarFotos() { escolherFotos.running = true }
+    // "Usar como wallpaper" num arquivo da área de trabalho: põe no carrossel e aplica
+    Process {
+        id: usarFoto
+        property real ox: 0.5
+        property real oy: 0.5
+        stdout: StdioCollector { onStreamFinished: { const L = this.text.trim().split("\n").filter(x => x); e.recarregarWalls(); if (L.length) e.aplicarWall(L[L.length - 1], undefined, usarFoto.ox, usarFoto.oy) } }
+    }
+    function usarComoWallpaper(arquivo, ox, oy) { usarFoto.ox = ox === undefined ? 0.5 : ox; usarFoto.oy = oy === undefined ? 0.5 : oy; usarFoto.command = ["sug-carrossel", "adicionar", arquivo]; usarFoto.running = true }
 
     // escolher uma imagem (ícone, símbolo) e guardar uma cópia em ~/.config/sug/icones
     property var _depoisDaImagem: null

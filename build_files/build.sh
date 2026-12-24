@@ -40,6 +40,13 @@ rpm -q quickshell
 sed '/BackgroundEffect/d' /usr/share/sug/shell/shell.qml > /usr/share/sug/shell/shell-sem-desfoque.qml
 fc-cache -f /usr/share/fonts/sug
 
+# os ícones da área de trabalho usam o FolderListModel do Qt; sem ele a interface não abre
+if ! ls -d /usr/lib64/qt6/qml/Qt/labs/folderlistmodel >/dev/null 2>&1; then
+    dnf5 -y install qt6-qtdeclarative || true
+    ls -d /usr/lib64/qt6/qml/Qt/labs/folderlistmodel || { echo "SUG: falta Qt.labs.folderlistmodel"; exit 1; }
+fi
+echo "SUG: Qt.labs.folderlistmodel ok"
+
 # Tela de login: o tema SUG só vale se a imagem usa o SDDM (o Plasma Login Manager não aceita temas)
 if [ -x /usr/bin/sddm-greeter-qt6 ] || [ -x /usr/bin/sddm-greeter ]; then
     echo "SUG: SDDM encontrado, usando o tema de login do SUG"
