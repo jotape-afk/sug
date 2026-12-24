@@ -6,7 +6,7 @@
         "Id": "org.sug.lockscreen",
         "License": "GPL-2.0+",
         "Name": "SUG",
-        "Version": "0.10"
+        "Version": "0.14"
     },
     "X-Plasma-APIVersion": "2"
 }

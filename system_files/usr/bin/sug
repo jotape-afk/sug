@@ -11,6 +11,7 @@ SUG (so us guri): comandos
   sug status         mostra a versão em uso e a anterior guardada
   sug windows        reinicia direto no Windows
   sug tarefas        abre o gerenciador de tarefas (Ctrl+Shift+Esc)
+  sug bloqueio kde   volta pra tela de bloqueio do KDE (sug bloqueio sug desfaz)
   sug anticheat      confere se o PC está pronto pros jogos com anti-cheat no Linux
   sug logo           edita o seu logo do terminal
   sug logo-padrao    volta pro logo do poste
@@ -38,6 +39,13 @@ case "${1:-ajuda}" in
         rpm-ostree rollback && echo "Pronto. Reinicie o PC pra usar a versão anterior."
         ;;
     windows) exec sug-windows ;;
+    bloqueio)
+        m="${XDG_CONFIG_HOME:-$HOME/.config}/sug/bloqueio-kde"
+        case "${2:-}" in
+            kde) mkdir -p "$(dirname "$m")"; touch "$m"; echo "Pronto: a partir da próxima vez que entrar na sessão, a tela de bloqueio é a do KDE." ;;
+            sug) rm -f "$m"; echo "Pronto: a partir da próxima vez que entrar na sessão, a tela de bloqueio é a do SUG." ;;
+            *) [ -e "$m" ] && echo "Tela de bloqueio: KDE" || echo "Tela de bloqueio: SUG"; echo "Use: sug bloqueio kde  ou  sug bloqueio sug" ;;
+        esac ;;
     tarefas)
         gdbus call --session --dest org.sug.Shell --object-path /Shell --method org.sug.Shell.tarefas > /dev/null 2>&1 && exit 0
         if flatpak info io.missioncenter.MissionCenter > /dev/null 2>&1; then

@@ -116,7 +116,7 @@ Singleton {
     // ---- caminhos ----
     readonly property string casa: Quickshell.env("HOME") || "/tmp"
     readonly property string usuario: Quickshell.env("USER") || "você"
-    property string versao: "0.13"
+    property string versao: "0.14"
     FileView { id: arqVersao; path: "/usr/share/sug/versao"; blockLoading: true; printErrors: false; onLoaded: e.versao = text().trim() || e.versao }
     readonly property string pastaConf: (Quickshell.env("XDG_CONFIG_HOME") || casa + "/.config") + "/sug"
 

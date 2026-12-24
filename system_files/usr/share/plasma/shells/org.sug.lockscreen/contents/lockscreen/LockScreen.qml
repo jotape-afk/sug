@@ -4,11 +4,14 @@
 // Teste sem bloquear de verdade: /usr/libexec/kscreenlocker_greet --testing --shell org.sug.lockscreen
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Window
 
 Item {
     id: tela
     property bool locked: false
+    property bool viewVisible: false      // o kscreenlocker procura essa propriedade
     property bool capsLockOn: false
+    property string senhaPendente: ""     // Enter antes do sistema pedir a senha: guarda e manda quando pedir
     property bool pedindo: false          // já clicou/digitou: mostra o campo de senha
     property bool entrou: false
     property string aviso: ""
@@ -132,12 +135,12 @@ Item {
                     color: "white"
                     font.family: tela.fonte; font.pixelSize: 16
                     selectionColor: tela.acc
-                    enabled: !(typeof authenticator !== "undefined" && authenticator.busy)
+                    enabled: !tela.entrou
                     clip: true
                     Keys.onReturnPressed: tela.tentar()
                     Keys.onEnterPressed: tela.tentar()
                     Keys.onEscapePressed: { text = ""; tela.pedindo = false; tela.forceActiveFocus() }
-                    Text { visible: !senha.text; text: (typeof authenticator !== "undefined" && authenticator.promptForSecret) || "Senha"; color: Qt.rgba(1, 1, 1, 0.6); font: senha.font; anchors.verticalCenter: parent.verticalCenter }
+                    Text { visible: !senha.text; text: "Senha"; color: Qt.rgba(1, 1, 1, 0.6); font: senha.font; anchors.verticalCenter: parent.verticalCenter }
                 }
                 Rectangle {
                     id: ir
@@ -173,21 +176,54 @@ Item {
     }
     MouseArea { anchors.fill: parent; z: -1; onClicked: tela.pedir() }
 
-    function pedir() { pedindo = true; senha.forceActiveFocus() }
+    // Igual à tela de bloqueio do KDE: a verificação de senha começa assim que a tela acorda e fica viva
+    // (um "batimento" por segundo); no Enter, a senha vai direto pro sistema.
+    function pedir() {
+        pedindo = true
+        senha.forceActiveFocus()
+        if (Window.window) Window.window.requestActivate()
+        if (typeof authenticator !== "undefined") authenticator.startAuthenticating()
+    }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: tela.pedindo && !tela.entrou && typeof authenticator !== "undefined" && !authenticator.unlocked
+        onTriggered: authenticator.startAuthenticating()
+    }
     function tentar() {
-        if (typeof authenticator === "undefined") return
+        if (typeof authenticator === "undefined" || entrou) return
         aviso = ""
-        authenticator.startAuthenticating()
+        if (!pedindo) { pedir(); return }
+        const s = senha.text
+        // o sistema ainda não pediu a senha (ou está esperando um tempo depois de errar): guarda e manda quando pedir
+        if (authenticator.pamTimeout === true || !authenticator.promptForSecret) { senhaPendente = s; authenticator.startAuthenticating(); return }
+        authenticator.respond(s)
     }
 
     Connections {
         target: typeof authenticator !== "undefined" ? authenticator : null
         ignoreUnknownSignals: true
-        function onFailed() { tela.aviso = "Senha errada. Tente de novo."; senha.selectAll(); treme.restart() }
-        function onBusyChanged() { if (!authenticator.busy && !tela.entrou) senha.forceActiveFocus() }
-        function onInfoMessageChanged() { tela.aviso = authenticator.infoMessage }
-        function onErrorMessageChanged() { tela.aviso = authenticator.errorMessage }
-        function onPromptForSecretChanged() { authenticator.respond(senha.text) }
-        function onSucceeded() { tela.entrou = true; Qt.quit() }
+        function onFailed(tipo) {
+            if (tipo !== undefined && tipo != 0) return          // falha do leitor de digital etc.: ignora
+            tela.aviso = "Senha errada. Tente de novo."
+            senha.text = ""
+            treme.restart()
+            authenticator.startAuthenticating()
+            senha.forceActiveFocus()
+        }
+        function onInfoMessageChanged() { if (authenticator.infoMessage) tela.aviso = authenticator.infoMessage }
+        function onErrorMessageChanged() { if (authenticator.errorMessage) tela.aviso = authenticator.errorMessage }
+        function onPromptForSecretChanged() {
+            senha.forceActiveFocus()
+            if (tela.senhaPendente) { const s = tela.senhaPendente; tela.senhaPendente = ""; authenticator.respond(s) }
+        }
+        function onPamTimeoutChanged() {
+            if (!authenticator.pamTimeout && tela.senhaPendente) { const s = tela.senhaPendente; tela.senhaPendente = ""; authenticator.respond(s) }
+        }
+        function onSucceeded() {
+            tela.entrou = true
+            authenticator.stopAuthenticating()
+            Qt.quit()
+        }
     }
 }

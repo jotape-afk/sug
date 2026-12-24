@@ -7,7 +7,8 @@ fi
 if [ "${SUG_SESSAO:-}" = 1 ]; then
     touch "${XDG_RUNTIME_DIR}/sug-sessao"
     # tela de bloqueio do SUG (o bloqueador do KDE pega o "shell" daqui; se der erro, ele usa a dele)
-    export PLASMA_DEFAULT_SHELL=org.sug.lockscreen
+    # ("sug bloqueio kde" volta pra tela de bloqueio do KDE)
+    [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/sug/bloqueio-kde" ] || export PLASMA_DEFAULT_SHELL=org.sug.lockscreen
     kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.sug.Shell,/Shell,org.sug.Shell,menu"
     # Alt+Tab do SUG (grade com miniaturas, nas cores do tema)
     kwriteconfig6 --file kwinrc --group TabBox --key LayoutName sug
